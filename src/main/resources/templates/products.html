@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Produits')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('produits')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Produits', 'Catalogue, prix et niveaux de stock', 'produits')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid three mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">References</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${#lists.size(produits)}">0</span></div>
+                            <div class="kpi-note">produits affiches</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-box-seam"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Valeur du stock</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2" th:attr="data-counter=${valeurTotale}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note">sur la selection courante</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-cash-stack"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Alertes</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${nombreAlertes}">0</span></div>
+                            <div class="kpi-note"><a th:href="@{/alertes}" style="color:var(--orange);font-weight:600;">Voir les produits a reapprovisionner</a></div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-exclamation-triangle"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="get" th:action="@{/produits}" class="filter-bar" id="filtresProduits">
+                <div class="input-icon" style="flex:1 1 260px;max-width:360px;">
+                    <i class="bi bi-search"></i>
+                    <input type="search" class="form-control" name="q" th:value="${q}"
+                           placeholder="Rechercher un produit..." data-filter-input="#corpsProduits"
+                           autocomplete="off">
+                </div>
+                <select class="form-select" name="categorie" style="flex:0 1 210px;" onchange="this.form.submit()">
+                    <option value="">Toutes les categories</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.nom}"
+                            th:selected="${categorieSelectionnee != null and categorieSelectionnee == c.id}">Cat</option>
+                </select>
+                <select class="form-select" name="tri" style="flex:0 1 200px;" onchange="this.form.submit()">
+                    <option th:value="nom" th:selected="${tri == 'nom'}">Trier : nom A-Z</option>
+                    <option th:value="prix-asc" th:selected="${tri == 'prix-asc'}">Prix croissant</option>
+                    <option th:value="prix-desc" th:selected="${tri == 'prix-desc'}">Prix decroissant</option>
+                    <option th:value="stock-asc" th:selected="${tri == 'stock-asc'}">Stock croissant</option>
+                    <option th:value="stock-desc" th:selected="${tri == 'stock-desc'}">Stock decroissant</option>
+                    <option th:value="categorie" th:selected="${tri == 'categorie'}">Categorie</option>
+                </select>
+                <a th:href="@{/produits}" class="btn btn-outline-secondary btn-sm" title="Reinitialiser">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+                <div class="spacer"></div>
+                <span style="font-size:12px;color:var(--muted);">
+                    <strong data-filter-count th:text="${#lists.size(produits)}">0</strong> resultat(s)
+                </span>
+                <a sec:authorize="hasRole('ADMIN')" href="#" class="btn btn-primary btn-sm"
+                   data-bs-toggle="modal" data-bs-target="#modalProduit" data-produit-mode="creation">
+                    <i class="bi bi-plus-lg"></i> Nouveau produit
+                </a>
+            </form>
+
+            <div class="card-panel">
+                <div th:if="${#lists.isEmpty(produits)}" class="empty-state">
+                    <i class="bi bi-inboxes"></i>
+                    Aucun produit ne correspond a cette recherche.
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(produits)}">
+                    <table class="table table-modern">
+                        <thead>
+                        <tr>
+                            <th>Produit</th>
+                            <th class="num">Prix unitaire</th>
+                            <th>Stock</th>
+                            <th class="num">Seuil</th>
+                            <th>Disponibilite</th>
+                            <th style="text-align:right;">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="corpsProduits">
+                        <tr th:each="p : ${produits}"
+                            th:attr="data-search=${p.nom + ' ' + p.categorie.nom}">
+                            <td>
+                                <div class="prod-cell">
+                                    <div class="prod-thumb"><i class="bi bi-box-seam"></i></div>
+                                    <div>
+                                        <div class="prod-name" th:text="${p.nom}">Produit</div>
+                                        <div class="prod-cat" th:text="${p.categorie.nom}">Categorie</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="num fw-semibold"
+                                th:text="${#numbers.formatDecimal(p.prixUnitaire, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</td>
+                            <td>
+                                <div class="stock-cell">
+                                    <div class="stock-meta">
+                                        <span>Quantite</span>
+                                        <strong th:text="${p.quantiteStock}">0</strong>
+                                    </div>
+                                    <div class="stock-bar"
+                                         th:classappend="${p.enRupture} ? 'danger' : (${p.enAlerte} ? 'warn' : 'ok')">
+                                        <span th:style="'width:' + ${(p.quantiteStock * 100 / (p.seuilAlerte * 4 + 4)) > 100 ? 100 : (p.quantiteStock * 100 / (p.seuilAlerte * 4 + 4))} + '%'"></span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="num text-muted" th:text="${p.seuilAlerte}">0</td>
+                            <td>
+                                <span class="badge-soft badge-danger" th:if="${p.enRupture}">Rupture</span>
+                                <span class="badge-soft badge-warn" th:if="${p.enAlerte and !p.enRupture}">Stock faible</span>
+                                <span class="badge-soft badge-ok" th:if="${!p.enAlerte}">Disponible</span>
+                            </td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                <a sec:authorize="hasRole('ADMIN')" href="#" class="icon-btn" title="Entree de stock"
+                                   data-bs-toggle="modal" data-bs-target="#modalEntree"
+                                   th:attr="data-id=${p.id},data-nom=${p.nom},data-stock=${p.quantiteStock},data-pack=${p.packSize}">
+                                    <i class="bi bi-box-arrow-in-down"></i>
+                                </a>
+                                <a sec:authorize="hasRole('ADMIN')" href="#" class="icon-btn" title="Modifier"
+                                   data-bs-toggle="modal" data-bs-target="#modalProduit" data-produit-mode="edition"
+                                   th:attr="data-id=${p.id},data-nom=${p.nom},data-categorie=${p.categorie.id},data-prix=${p.prixUnitaire},data-quantite=${p.quantiteStock},data-seuil=${p.seuilAlerte},data-lead=${p.leadTimeDays},data-coverage=${p.coverageDays},data-pack=${p.packSize}">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a sec:authorize="hasRole('ADMIN')" href="#" class="icon-btn danger" title="Supprimer"
+                                   data-bs-toggle="modal" data-bs-target="#modalSuppression"
+                                   th:attr="data-id=${p.id},data-nom=${p.nom}">
+                                    <i class="bi bi-trash3"></i>
+                                </a>
+                                <a sec:authorize="!hasRole('ADMIN')" th:href="@{/ventes}" class="icon-btn" title="Vendre">
+                                    <i class="bi bi-cart-plus"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modale produit -->
+            <div class="modal fade" id="modalProduit" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form th:action="@{/produits}" method="post" id="formProduit">
+                            <div class="modal-header">
+                                <div>
+                                    <h5 class="modal-title" id="titreModalProduit">Nouveau produit</h5>
+                                    <div class="panel-sub" id="sousTitreModalProduit">Ajoutez une reference au catalogue</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label" for="nomProduit">Nom du produit</label>
+                                    <input type="text" class="form-control" id="nomProduit" name="nom"
+                                           maxlength="120" required placeholder="Ex : Cafe 500g">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="categorieProduit">Categorie</label>
+                                    <select class="form-select" id="categorieProduit" name="categorieId" required>
+                                        <option value="">Choisir une categorie</option>
+                                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.nom}">Cat</option>
+                                    </select>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <label class="form-label" for="prixProduit">Prix unitaire (DT)</label>
+                                        <input type="number" step="0.01" min="0.01" class="form-control"
+                                               id="prixProduit" name="prixUnitaire" required placeholder="0.00">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="stockProduit">Quantite en stock</label>
+                                        <input type="number" min="0" class="form-control" id="stockProduit"
+                                               name="quantiteStock" required value="0">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="seuilProduit">Seuil d'alerte</label>
+                                        <input type="number" min="0" class="form-control" id="seuilProduit"
+                                               name="seuilAlerte" required value="5">
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label" for="delaiProduit">Delai (j)</label>
+                                        <input type="number" min="1" class="form-control" id="delaiProduit"
+                                               name="leadTimeDays" required value="3">
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label" for="couvertureProduit">Couverture (j)</label>
+                                        <input type="number" min="1" class="form-control" id="couvertureProduit"
+                                               name="coverageDays" required value="14">
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label" for="packProduit">Pack</label>
+                                        <input type="number" min="1" class="form-control" id="packProduit"
+                                               name="packSize" required value="1">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check2"></i> Enregistrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale entree de stock -->
+            <div class="modal fade" id="modalEntree" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form method="post" id="formEntree" action="#">
+                            <div class="modal-header">
+                                <div>
+                                    <h5 class="modal-title">Entree de stock</h5>
+                                    <div class="panel-sub" id="sousTitreEntree">Reception d'une marchandise</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="stat-line mb-3" style="background:var(--light);padding:10px 12px;border-radius:10px;">
+                                    <span style="font-size:12.5px;font-weight:600;" id="nomProduitEntree">Produit</span>
+                                    <span class="badge-soft badge-neutral" id="stockActuelEntree">stock 0</span>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <label class="form-label" for="quantiteEntree">Quantite recue</label>
+                                        <input type="number" min="1" step="1" class="form-control" id="quantiteEntree"
+                                               name="quantite" required value="1">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="motifEntree">Motif</label>
+                                        <input type="text" class="form-control" id="motifEntree" name="motif"
+                                               maxlength="200" value="Reception fournisseur">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-box-arrow-in-down"></i> Ajouter au stock
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale suppression -->
+            <div class="modal fade" id="modalSuppression" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content">
+                        <form th:action="@{/produits}" method="post" id="formSuppression">
+                            <div class="modal-body text-center" style="padding:28px 24px 12px;">
+                                <div style="width:52px;height:52px;border-radius:16px;background:var(--red-soft);color:var(--red);
+                                            display:grid;place-items:center;font-size:22px;margin:0 auto 14px;">
+                                    <i class="bi bi-trash3"></i>
+                                </div>
+                                <h5 class="modal-title mb-2">Supprimer ce produit ?</h5>
+                                <p style="font-size:13px;color:var(--muted);margin:0;">
+                                    <strong id="nomProduitSuppression">Produit</strong> sera retire du catalogue.
+                                    Cette action est definitive.
+                                </p>
+                            </div>
+                            <div class="modal-footer" style="justify-content:center;">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-danger-soft">
+                                    <i class="bi bi-trash3"></i> Supprimer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    (function () {
+        var modale = document.getElementById('modalProduit');
+        var form = document.getElementById('formProduit');
+        var actionCreation = form.getAttribute('action');
+
+        modale.addEventListener('show.bs.modal', function (event) {
+            var declencheur = event.relatedTarget;
+            if (!declencheur) { return; }
+            var mode = declencheur.getAttribute('data-produit-mode');
+            var champs = {
+                nom: document.getElementById('nomProduit'),
+                categorie: document.getElementById('categorieProduit'),
+                prix: document.getElementById('prixProduit'),
+                quantite: document.getElementById('stockProduit'),
+                seuil: document.getElementById('seuilProduit'),
+                delai: document.getElementById('delaiProduit'),
+                couverture: document.getElementById('couvertureProduit'),
+                pack: document.getElementById('packProduit')
+            };
+            if (mode === 'edition') {
+                var id = declencheur.getAttribute('data-id');
+                form.setAttribute('action', actionCreation + '/' + id);
+                document.getElementById('titreModalProduit').textContent = 'Modifier le produit';
+                document.getElementById('sousTitreModalProduit').textContent = 'Mettez a jour les informations du produit';
+                champs.nom.value = declencheur.getAttribute('data-nom');
+                champs.categorie.value = declencheur.getAttribute('data-categorie');
+                champs.prix.value = declencheur.getAttribute('data-prix');
+                champs.quantite.value = declencheur.getAttribute('data-quantite');
+                champs.seuil.value = declencheur.getAttribute('data-seuil');
+                champs.delai.value = declencheur.getAttribute('data-lead');
+                champs.couverture.value = declencheur.getAttribute('data-coverage');
+                champs.pack.value = declencheur.getAttribute('data-pack');
+            } else {
+                form.setAttribute('action', actionCreation);
+                form.reset();
+                document.getElementById('titreModalProduit').textContent = 'Nouveau produit';
+                document.getElementById('sousTitreModalProduit').textContent = 'Ajoutez une reference au catalogue';
+            }
+        });
+
+        var modaleEntree = document.getElementById('modalEntree');
+        modaleEntree.addEventListener('show.bs.modal', function (event) {
+            var declencheur = event.relatedTarget;
+            if (!declencheur) { return; }
+            var id = declencheur.getAttribute('data-id');
+            var nom = declencheur.getAttribute('data-nom');
+            document.getElementById('formEntree').setAttribute('action', '/produits/' + id + '/entree');
+            document.getElementById('nomProduitEntree').textContent = nom;
+            document.getElementById('stockActuelEntree').textContent =
+                'stock actuel ' + declencheur.getAttribute('data-stock');
+            document.getElementById('quantiteEntree').value = declencheur.getAttribute('data-pack') || 1;
+        });
+
+        var modaleSuppression = document.getElementById('modalSuppression');
+        modaleSuppression.addEventListener('show.bs.modal', function (event) {
+            var declencheur = event.relatedTarget;
+            if (!declencheur) { return; }
+            document.getElementById('nomProduitSuppression').textContent = declencheur.getAttribute('data-nom');
+            document.getElementById('formSuppression')
+                .setAttribute('action', '/produits/' + declencheur.getAttribute('data-id') + '/supprimer');
+        });
+    })();
+</script>
+</body>
+</html>

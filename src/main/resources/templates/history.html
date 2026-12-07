@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Historique')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('historique')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Historique', 'Toutes les transactions enregistrees', 'historique')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid three mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Transactions</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${#lists.size(ventes)}">0</span></div>
+                            <div class="kpi-note">sur la periode affichee</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-receipt-cutoff"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Montant total</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2" th:attr="data-counter=${totalFiltre}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note">somme des ventes listees</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-cash-coin"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Panier moyen</div>
+                            <div class="kpi-value">
+                                <span th:text="${#lists.isEmpty(ventes) ? '0,00' : #numbers.formatDecimal(totalFiltre.doubleValue() / #lists.size(ventes), 1, 'POINT', 2, 'COMMA')}">0,00</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note">moyenne par transaction</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-graph-up"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="get" th:action="@{/historique}" class="filter-bar">
+                <div class="input-icon" style="flex:1 1 220px;max-width:320px;">
+                    <i class="bi bi-search"></i>
+                    <input type="search" class="form-control" id="rechercheVente"
+                           placeholder="Rechercher (n°, vendeur, montant)..." autocomplete="off">
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:12px;color:var(--muted);">Du</span>
+                    <input type="date" class="form-control" name="du" th:value="${du}" style="width:160px;">
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:12px;color:var(--muted);">Au</span>
+                    <input type="date" class="form-control" name="au" th:value="${au}" style="width:160px;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-funnel"></i> Filtrer
+                </button>
+                <a th:href="@{/historique}" class="btn btn-outline-secondary btn-sm" title="Tout afficher">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+                <div class="spacer"></div>
+                <span style="font-size:12px;color:var(--muted);">
+                    <strong data-filter-count th:text="${#lists.size(ventes)}">0</strong> vente(s)
+                </span>
+            </form>
+
+            <div class="card-panel">
+                <div th:if="${#lists.isEmpty(ventes)}" class="empty-state">
+                    <i class="bi bi-receipt"></i>
+                    Aucune vente sur cette periode.
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(ventes)}">
+                    <table class="table table-modern">
+                        <thead>
+                        <tr>
+                            <th>Vente</th>
+                            <th>Date</th>
+                            <th>Vendeur</th>
+                            <th class="num">Articles</th>
+                            <th class="num">Montant</th>
+                            <th>Statut</th>
+                            <th style="text-align:right;">Details</th>
+                        </tr>
+                        </thead>
+                        <tbody id="corpsHistorique">
+                        <tr th:each="v : ${ventes}"
+                            th:attr="data-search=${'#' + v.id + ' ' + #temporals.format(v.date, 'dd/MM/yyyy HH:mm') + ' ' + (v.vendeur != null ? v.vendeur.fullName : '') + ' ' + v.total}">
+                            <td>
+                                <a th:href="@{/ventes/{id}(id=${v.id})}" class="fw-semibold mono"
+                                   th:text="'#' + ${v.id}">#1</a>
+                            </td>
+                            <td class="text-muted" th:text="${#temporals.format(v.date, 'dd/MM/yyyy HH:mm')}">date</td>
+                            <td th:text="${v.vendeur != null ? v.vendeur.fullName : '—'}">vendeur</td>
+                            <td class="num" th:text="${v.nombreArticles}">0</td>
+                            <td class="num fw-semibold"
+                                th:text="${#numbers.formatDecimal(v.total, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</td>
+                            <td>
+                                <span class="badge-soft" th:classappend="${v.statut.style}"
+                                      th:text="${v.statut.libelle}">Payee</span>
+                            </td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                <button type="button" class="icon-btn" title="Apercu rapide"
+                                        th:attr="data-apercu=${v.id}">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <a th:href="@{/ventes/{id}(id=${v.id})}" class="icon-btn" title="Ouvrir le ticket">
+                                    <i class="bi bi-arrow-up-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modale d'apercu rapide d'une vente -->
+<div class="modal fade" id="modalApercu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="titreApercu">Apercu de la vente</h5>
+                    <div class="panel-sub">Detail des lignes enregistrees</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body" id="apercuContenu">
+                <div class="text-center py-4" style="color:var(--muted);">
+                    <span class="spinner-border spinner-border-sm me-2"></span> Chargement...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+                <a href="#" class="btn btn-primary" id="lienTicketComplet">
+                    <i class="bi bi-receipt"></i> Ouvrir le ticket complet
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    (function () {
+        var input = document.getElementById('rechercheVente');
+        var corps = document.getElementById('corpsHistorique');
+        if (!input || !corps) { return; }
+        var modaleElement = document.getElementById('modalApercu');
+        var contenu = document.getElementById('apercuContenu');
+        document.querySelectorAll('[data-apercu]').forEach(function (bouton) {
+            bouton.addEventListener('click', function () {
+                var id = bouton.getAttribute('data-apercu');
+                contenu.innerHTML = '<div class="text-center py-4" style="color:var(--muted);">' +
+                    '<span class="spinner-border spinner-border-sm me-2"></span> Chargement...</div>';
+                document.getElementById('titreApercu').textContent = 'Vente #' + id;
+                document.getElementById('lienTicketComplet').setAttribute('href', '/ventes/' + id);
+                var modale = bootstrap.Modal.getOrCreateInstance(modaleElement);
+                modale.show();
+                fetch('/ventes/' + id, { credentials: 'same-origin' })
+                    .then(function (reponse) { return reponse.text(); })
+                    .then(function (html) {
+                        var document2 = new DOMParser().parseFromString(html, 'text/html');
+                        var panneau = document2.querySelector('.card-panel');
+                        contenu.innerHTML = panneau ? panneau.innerHTML :
+                            '<div class="empty-state">Detail indisponible.</div>';
+                    })
+                    .catch(function () {
+                        contenu.innerHTML = '<div class="empty-state">Impossible de charger le detail.</div>';
+                    });
+            });
+        });
+
+        input.addEventListener('input', function () {
+            var q = input.value.toLowerCase().trim();
+            var visibles = 0;
+            corps.querySelectorAll('tr').forEach(function (ligne) {
+                var texte = (ligne.getAttribute('data-search') || '').toLowerCase();
+                var ok = texte.indexOf(q) !== -1;
+                ligne.style.display = ok ? '' : 'none';
+                if (ok) { visibles++; }
+            });
+            document.querySelector('[data-filter-count]').textContent = String(visibles);
+        });
+    })();
+</script>
+</body>
+</html>

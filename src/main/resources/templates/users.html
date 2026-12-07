@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Utilisateurs')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('utilisateurs')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Utilisateurs', 'Comptes, roles et securite des acces', 'utilisateurs')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid three mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Comptes</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${#lists.size(utilisateurs)}">0</span></div>
+                            <div class="kpi-note">utilisateurs enregistres</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-people"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Administrateurs</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${nombreAdmins}">0</span></div>
+                            <div class="kpi-note">acces complet</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-shield-lock"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Employes</div>
+                            <div class="kpi-value">
+                                <span th:attr="data-counter=${#lists.size(utilisateurs) - nombreAdmins}">0</span>
+                            </div>
+                            <div class="kpi-note">ventes et consultation</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-person-badge"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-bar">
+                <div class="input-icon" style="flex:1 1 260px;max-width:360px;">
+                    <i class="bi bi-search"></i>
+                    <input type="search" class="form-control" placeholder="Rechercher un compte..."
+                           data-filter-input="#corpsUtilisateurs" autocomplete="off">
+                </div>
+                <div class="spacer"></div>
+                <span style="font-size:12px;color:var(--muted);">
+                    Les mots de passe sont haches en BCrypt, jamais stockes en clair.
+                </span>
+                <a href="#" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalUtilisateur">
+                    <i class="bi bi-person-plus"></i> Nouveau compte
+                </a>
+            </div>
+
+            <div class="card-panel">
+                <div class="table-responsive">
+                    <table class="table table-modern">
+                        <thead>
+                        <tr>
+                            <th>Utilisateur</th>
+                            <th>Role</th>
+                            <th>Etat</th>
+                            <th style="text-align:right;">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="corpsUtilisateurs">
+                        <tr th:each="u : ${utilisateurs}"
+                            th:attr="data-search=${u.username + ' ' + u.fullName + ' ' + u.role}">
+                            <td>
+                                <div class="prod-cell">
+                                    <div class="avatar" th:text="${#strings.substring(u.fullName, 0, 1)}">U</div>
+                                    <div>
+                                        <div class="prod-name" th:text="${u.fullName}">Nom</div>
+                                        <div class="prod-cat" th:text="'@' + ${u.username}">@login</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <form method="post" th:action="@{/utilisateurs/{id}/role(id=${u.id})}">
+                                    <select name="role" class="form-select form-select-sm"
+                                            style="width:150px;" onchange="this.form.submit()">
+                                        <option th:each="r : ${roles}" th:value="${r.name()}"
+                                                th:text="${r}" th:selected="${u.role == r}">ROLE</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <span class="badge-soft badge-ok" th:if="${u.enabled}">Actif</span>
+                                <span class="badge-soft badge-neutral" th:unless="${u.enabled}">Desactive</span>
+                            </td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                <button type="button" class="icon-btn" title="Reinitialiser le mot de passe"
+                                        data-bs-toggle="modal" data-bs-target="#modalMotDePasse"
+                                        th:attr="data-id=${u.id},data-username=${u.username}">
+                                    <i class="bi bi-key"></i>
+                                </button>
+                                <form method="post" class="d-inline"
+                                      th:action="@{/utilisateurs/{id}/activation(id=${u.id})}">
+                                    <button type="submit" class="icon-btn"
+                                            th:classappend="${u.enabled} ? 'danger'"
+                                            th:title="${u.enabled} ? 'Desactiver' : 'Activer'">
+                                        <i class="bi" th:classappend="${u.enabled} ? 'bi-toggle-on' : 'bi-toggle-off'"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card-panel mt-18">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Regles de securite appliquees</h2>
+                        <div class="panel-sub">Controlees dans le service, pas seulement dans l'interface</div>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="grid-2" style="gap:16px;font-size:12.5px;color:var(--muted);">
+                        <div>
+                            <p style="margin:0 0 6px;"><i class="bi bi-check2-circle" style="color:var(--green);"></i>
+                                Mot de passe : 6 caracteres minimum, hache BCrypt avant enregistrement.</p>
+                            <p style="margin:0;"><i class="bi bi-check2-circle" style="color:var(--green);"></i>
+                                Identifiant unique, normalise en minuscules.</p>
+                        </div>
+                        <div>
+                            <p style="margin:0 0 6px;"><i class="bi bi-check2-circle" style="color:var(--green);"></i>
+                                Le dernier administrateur actif ne peut pas etre retire ou desactive.</p>
+                            <p style="margin:0;"><i class="bi bi-check2-circle" style="color:var(--green);"></i>
+                                Un compte ne peut pas desactiver son propre acces.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale creation -->
+            <div class="modal fade" id="modalUtilisateur" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form method="post" th:action="@{/utilisateurs}">
+                            <div class="modal-header">
+                                <div>
+                                    <h5 class="modal-title">Nouveau compte</h5>
+                                    <div class="panel-sub">Le mot de passe sera hache en BCrypt</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <label class="form-label" for="newUsername">Identifiant</label>
+                                        <input type="text" class="form-control" id="newUsername" name="username"
+                                               minlength="3" maxlength="50" required placeholder="ex : sara">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="newRole">Role</label>
+                                        <select class="form-select" id="newRole" name="role">
+                                            <option value="EMPLOYEE">EMPLOYEE</option>
+                                            <option value="ADMIN">ADMIN</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="newFullName">Nom complet</label>
+                                        <input type="text" class="form-control" id="newFullName" name="fullName"
+                                               maxlength="120" required placeholder="Prenom Nom">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="newPassword">Mot de passe</label>
+                                        <input type="password" class="form-control" id="newPassword" name="password"
+                                               minlength="6" required placeholder="6 caracteres minimum">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-person-plus"></i> Creer le compte
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale mot de passe -->
+            <div class="modal fade" id="modalMotDePasse" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content">
+                        <form method="post" id="formMotDePasse" action="#">
+                            <div class="modal-header">
+                                <div>
+                                    <h5 class="modal-title">Nouveau mot de passe</h5>
+                                    <div class="panel-sub" id="compteCible">compte</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                <label class="form-label" for="motDePasseReset">Mot de passe</label>
+                                <input type="password" class="form-control" id="motDePasseReset" name="password"
+                                       minlength="6" required placeholder="6 caracteres minimum">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-key"></i> Reinitialiser
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    (function () {
+        var modale = document.getElementById('modalMotDePasse');
+        modale.addEventListener('show.bs.modal', function (event) {
+            var declencheur = event.relatedTarget;
+            if (!declencheur) { return; }
+            var id = declencheur.getAttribute('data-id');
+            document.getElementById('formMotDePasse').setAttribute('action', '/utilisateurs/' + id + '/mot-de-passe');
+            document.getElementById('compteCible').textContent = '@' + declencheur.getAttribute('data-username');
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Statistiques')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('statistiques')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Statistiques', 'Performance commerciale et valeur du stock', 'statistiques')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Chiffre d'affaires</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2" th:attr="data-counter=${chiffreAffaires}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note">cumul de toutes les ventes</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-cash-coin"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Ventes</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${nombreVentes}">0</span></div>
+                            <div class="kpi-note">transactions enregistrees</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-receipt"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Articles vendus</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${quantiteVendue}">0</span></div>
+                            <div class="kpi-note">unites sorties du stock</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-bag-check"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Panier moyen</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2" th:attr="data-counter=${panierMoyen}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note">par transaction</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-graph-up-arrow"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2 mb-18">
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Chiffre d'affaires</h2>
+                            <div class="panel-sub">30 derniers jours</div>
+                        </div>
+                        <div class="chart-legend">
+                            <span><span class="legend-dot" style="background:#315BFF;"></span>CA journalier</span>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="chart-box sm"><canvas id="chartCa30"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Repartition par categorie</h2>
+                            <div class="panel-sub">Chiffre d'affaires</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="chart-box sm"><canvas id="chartCategories"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Produits les plus vendus</h2>
+                            <div class="panel-sub">Top 10 par quantite</div>
+                        </div>
+                    </div>
+                    <div class="panel-body tight">
+                        <div th:if="${#lists.isEmpty(topProduits)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i> Aucune vente enregistree.
+                        </div>
+                        <table class="table table-modern" th:unless="${#lists.isEmpty(topProduits)}">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Produit</th>
+                                <th class="num">Quantite</th>
+                                <th class="num">Chiffre d'affaires</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p, i : ${topProduits}">
+                                <td><span class="badge-soft badge-neutral no-dot" th:text="${i.count}">1</span></td>
+                                <td class="prod-name" th:text="${p.nom}">Produit</td>
+                                <td class="num" th:text="${p.quantite}">0</td>
+                                <td class="num fw-semibold"
+                                    th:text="${#numbers.formatDecimal(p.chiffreAffaires, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Synthese</h2>
+                            <div class="panel-sub">Indicateurs cles</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="stat-line">
+                            <span>Chiffre d'affaires cumule</span>
+                            <strong th:text="${#numbers.formatDecimal(chiffreAffaires, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</strong>
+                        </div>
+                        <div class="stat-line">
+                            <span>Valeur du stock disponible</span>
+                            <strong th:text="${#numbers.formatDecimal(valeurStock, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</strong>
+                        </div>
+                        <div class="stat-line">
+                            <span>Nombre de transactions</span>
+                            <strong th:text="${nombreVentes}">0</strong>
+                        </div>
+                        <div class="stat-line">
+                            <span>Articles vendus</span>
+                            <strong th:text="${quantiteVendue}">0</strong>
+                        </div>
+                        <div class="stat-line">
+                            <span>Panier moyen</span>
+                            <strong th:text="${#numbers.formatDecimal(panierMoyen, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</strong>
+                        </div>
+                        <div class="stat-line">
+                            <span>Produits distincts vendus</span>
+                            <strong th:text="${#lists.size(topProduits)}">0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/chart.umd.min.js}"></script>
+<script th:inline="javascript">
+    window.smartChartDefaults();
+    const labels30 = /*[[${labels}]]*/ [];
+    const valeurs30 = /*[[${valeurs}]]*/ [];
+    const catLabels = /*[[${categoriesLabels}]]*/ [];
+    const catValeurs = /*[[${categoriesValeurs}]]*/ [];
+
+    (function () {
+        const canvas = document.getElementById('chartCa30');
+        const gradient = canvas.getContext('2d').createLinearGradient(0, 0, 0, 280);
+        gradient.addColorStop(0, 'rgba(49, 91, 255, .26)');
+        gradient.addColorStop(1, 'rgba(49, 91, 255, 0)');
+
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: labels30,
+                datasets: [{
+                    label: 'CA',
+                    data: valeurs30,
+                    borderColor: '#315BFF',
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: .4,
+                    borderWidth: 2.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                animation: { duration: 1000, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: function (c) { return window.formatDT(c.parsed.y); } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, border: { display: false },
+                        grid: { color: '#F0F3F9', drawTicks: false },
+                        ticks: { padding: 8, callback: function (v) { return v + ' DT'; } }
+                    },
+                    x: { border: { display: false }, grid: { display: false }, ticks: { maxTicksLimit: 10, padding: 6 } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('chartCategories'), {
+            type: 'bar',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catValeurs,
+                    backgroundColor: ['#315BFF', '#FF6B35', '#12B76A', '#7C5CFF', '#F5A623', '#98A2B3'],
+                    borderRadius: 8,
+                    maxBarThickness: 34
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 1000, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: function (c) { return window.formatDT(c.parsed.y); } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, border: { display: false },
+                        grid: { color: '#F0F3F9', drawTicks: false },
+                        ticks: { padding: 8, callback: function (v) { return v + ' DT'; } }
+                    },
+                    x: { border: { display: false }, grid: { display: false }, ticks: { padding: 6 } }
+                }
+            }
+        });
+    })();
+</script>
+</body>
+</html>

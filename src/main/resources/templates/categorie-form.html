@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Categorie')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('categories')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Categorie', 'Organisation du catalogue', 'categories')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div style="max-width:580px;">
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" th:text="${edition} ? 'Modifier la categorie' : 'Nouvelle categorie'">Categorie</h2>
+                            <div class="panel-sub">Regroupez vos produits par famille</div>
+                        </div>
+                        <a th:href="@{/categories}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left"></i> Retour
+                        </a>
+                    </div>
+                    <div class="panel-body">
+                        <form th:action="${edition} ? @{/categories/{id}(id=${form.id})} : @{/categories}"
+                              th:object="${form}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label" for="nom">Nom de la categorie *</label>
+                                <input type="text" class="form-control" id="nom" th:field="*{nom}"
+                                       th:classappend="${#fields.hasErrors('nom')} ? 'is-invalid'"
+                                       maxlength="80" placeholder="Ex : Boissons">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('nom')}"
+                                     th:errors="*{nom}">Erreur</div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label" for="description">Description</label>
+                                <textarea class="form-control" id="description" th:field="*{description}"
+                                          th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"
+                                          rows="3" maxlength="255"
+                                          placeholder="Ex : Eaux, jus et boissons diverses"></textarea>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('description')}"
+                                     th:errors="*{description}">Erreur</div>
+                            </div>
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a th:href="@{/categories}" class="btn btn-outline-secondary">Annuler</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check2"></i>
+                                    <span th:text="${edition} ? 'Enregistrer les modifications' : 'Ajouter la categorie'">Enregistrer</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

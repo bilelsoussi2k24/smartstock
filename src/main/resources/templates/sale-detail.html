@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Vente')}"></head>
+<body class="app-body" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('ventes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Ticket de vente', 'Detail complet de la transaction', 'ventes')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="page-toolbar">
+                <a th:href="@{/historique}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> Historique
+                </a>
+                <div class="spacer"></div>
+                <button type="button" class="btn btn-soft btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Imprimer
+                </button>
+                <form sec:authorize="hasRole('ADMIN')" method="post" class="d-inline"
+                      th:if="${vente.statut.name() == 'PAYEE'}"
+                      th:action="@{/ventes/{id}/retour(id=${vente.id})}"
+                      onsubmit="return confirm('Retourner toute la vente ? Les articles reviendront en stock.');">
+                    <button type="submit" class="btn btn-danger-soft btn-sm">
+                        <i class="bi bi-arrow-counterclockwise"></i> Retourner
+                    </button>
+                </form>
+                <a th:href="@{/ventes}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-lg"></i> Nouvelle vente
+                </a>
+            </div>
+
+            <div style="max-width:820px;">
+                <div class="card-panel">
+                    <div class="panel-head" style="background:linear-gradient(180deg,#FBFCFF,#fff);">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="kpi-icon blue" style="width:50px;height:50px;font-size:22px;">
+                                <i class="bi bi-receipt"></i>
+                            </div>
+                            <div>
+                                <h2 class="panel-title" style="font-size:17px;"
+                                    th:text="'Vente n° ' + ${vente.id}">Vente</h2>
+                                <div class="panel-sub"
+                                     th:text="${#temporals.format(vente.date, 'EEEE dd MMMM yyyy a HH:mm')}">date</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge-soft" th:classappend="${vente.statut.style}"
+                                  th:text="${vente.statut.libelle}">Payee</span>
+                            <div class="panel-sub mt-1" th:text="'par ' + ${vente.vendeur != null ? vente.vendeur.fullName : 'inconnu'}">vendeur</div>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div class="kpi-grid three mb-18" style="gap:14px;">
+                            <div class="kpi" style="padding:16px;box-shadow:none;">
+                                <div class="kpi-label">Articles</div>
+                                <div class="kpi-value" style="font-size:22px;" th:text="${vente.nombreArticles}">0</div>
+                            </div>
+                            <div class="kpi" style="padding:16px;box-shadow:none;">
+                                <div class="kpi-label">Lignes</div>
+                                <div class="kpi-value" style="font-size:22px;" th:text="${#lists.size(vente.lignes)}">0</div>
+                            </div>
+                            <div class="kpi" style="padding:16px;box-shadow:none;">
+                                <div class="kpi-label">Total</div>
+                                <div class="kpi-value" style="font-size:22px;"
+                                     th:text="${#numbers.formatDecimal(vente.total, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-modern">
+                                <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th class="num">Prix unitaire</th>
+                                    <th class="num">Quantite</th>
+                                    <th class="num">Sous-total</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="l : ${vente.lignes}">
+                                    <td>
+                                        <div class="prod-cell">
+                                            <div class="prod-thumb"><i class="bi bi-box-seam"></i></div>
+                                            <div>
+                                                <div class="prod-name" th:text="${l.produit.nom}">Produit</div>
+                                                <div class="prod-cat" th:text="${l.produit.categorie.nom}">Cat</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="num"
+                                        th:text="${#numbers.formatDecimal(l.prixUnitaire, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</td>
+                                    <td class="num" th:text="${l.quantite}">0</td>
+                                    <td class="num fw-semibold"
+                                        th:text="${#numbers.formatDecimal(l.total, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="cart-total" style="margin-top:18px;">
+                            <span class="label">Total de la vente</span>
+                            <span class="value"
+                                  th:text="${#numbers.formatDecimal(vente.total, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</span>
+                        </div>
+
+                        <div class="mt-3" style="font-size:11.5px;color:var(--muted);">
+                            <i class="bi bi-info-circle"></i>
+                            Les prix affiches sont ceux appliques au moment de la vente.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

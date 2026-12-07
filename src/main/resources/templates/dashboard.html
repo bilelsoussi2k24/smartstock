@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Tableau de bord', 'Vue generale de votre activite', 'dashboard')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Produits</div>
+                            <div class="kpi-value">
+                                <span th:attr="data-counter=${nombreProduits}">0</span>
+                            </div>
+                            <div class="kpi-note"><i class="bi bi-box-seam"></i> references au catalogue</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-box-seam"></i></div>
+                    </div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Ventes</div>
+                            <div class="kpi-value">
+                                <span th:attr="data-counter=${nombreVentes}">0</span>
+                            </div>
+                            <div class="kpi-note"><i class="bi bi-receipt"></i> transactions enregistrees</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-receipt-cutoff"></i></div>
+                    </div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Chiffre d'affaires</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2"
+                                      th:attr="data-counter=${chiffreAffaires}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note"><i class="bi bi-graph-up-arrow"></i> total cumule</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-cash-coin"></i></div>
+                    </div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Valeur du stock</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2"
+                                      th:attr="data-counter=${valeurStock}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note"><i class="bi bi-boxes"></i> prix x quantite disponible</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-boxes"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2 mb-18">
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Evolution du chiffre d'affaires</h2>
+                            <div class="panel-sub">7 derniers jours</div>
+                        </div>
+                        <a th:href="@{/statistiques}" class="btn btn-soft btn-sm">
+                            Statistiques <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="panel-body">
+                        <div class="chart-box"><canvas id="chartCa"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Alertes de stock</h2>
+                            <div class="panel-sub"
+                                 th:text="${(ruptures != null ? #lists.size(ruptures) : 0) + (stockFaible != null ? #lists.size(stockFaible) : 0)} + ' produit(s) a surveiller'">
+                                0 produit(s) a surveiller
+                            </div>
+                        </div>
+                        <a th:href="@{/alertes}" class="link">Tout voir</a>
+                    </div>
+                    <div class="panel-body" style="max-height:340px;overflow:auto;">
+                        <div th:if="${#lists.isEmpty(ruptures) and #lists.isEmpty(stockFaible)}"
+                             class="empty-state">
+                            <i class="bi bi-check2-circle"></i>
+                            Aucune alerte : tous les stocks sont au-dessus du seuil.
+                        </div>
+                        <div th:unless="${#lists.isEmpty(ruptures)}" class="mb-3">
+                            <div class="kpi-label mb-2" style="color:#B42318;">
+                                <i class="bi bi-exclamation-octagon"></i> Ruptures
+                            </div>
+                            <div th:each="p : ${ruptures}" class="stat-line">
+                                <span class="prod-cell">
+                                    <span class="prod-thumb" style="width:30px;height:30px;flex:0 0 30px;font-size:12px;">
+                                        <i class="bi bi-box"></i>
+                                    </span>
+                                    <span th:text="${p.nom}">Produit</span>
+                                </span>
+                                <span class="badge-soft badge-danger">stock 0</span>
+                            </div>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(stockFaible)}">
+                            <div class="kpi-label mb-2" style="color:#B93815;">
+                                <i class="bi bi-exclamation-triangle"></i> Stocks faibles
+                            </div>
+                            <div th:each="p : ${stockFaible}" class="stat-line">
+                                <span class="prod-cell">
+                                    <span class="prod-thumb" style="width:30px;height:30px;flex:0 0 30px;font-size:12px;">
+                                        <i class="bi bi-box"></i>
+                                    </span>
+                                    <span th:text="${p.nom}">Produit</span>
+                                </span>
+                                <span class="badge-soft badge-warn"
+                                      th:text="${p.quantiteStock} + ' / seuil ' + ${p.seuilAlerte}">0 / 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Dernieres transactions</h2>
+                            <div class="panel-sub">Activite recente de la caisse</div>
+                        </div>
+                        <a th:href="@{/historique}" class="link">Historique complet</a>
+                    </div>
+                    <div class="panel-body tight">
+                        <div th:if="${#lists.isEmpty(dernieresVentes)}" class="empty-state">
+                            <i class="bi bi-receipt"></i> Aucune vente enregistree.
+                        </div>
+                        <table class="table table-modern" th:unless="${#lists.isEmpty(dernieresVentes)}">
+                            <thead>
+                            <tr>
+                                <th>Vente</th>
+                                <th>Date</th>
+                                <th>Vendeur</th>
+                                <th class="num">Articles</th>
+                                <th class="num">Total</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="v : ${dernieresVentes}" data-search>
+                                <td>
+                                    <a th:href="@{/ventes/{id}(id=${v.id})}" class="fw-semibold"
+                                       th:text="'#' + ${v.id}">#1</a>
+                                </td>
+                                <td class="text-muted" th:text="${#temporals.format(v.date, 'dd/MM/yyyy HH:mm')}">date</td>
+                                <td class="text-muted" th:text="${v.vendeur != null ? v.vendeur.fullName : '—'}">—</td>
+                                <td class="num" th:text="${v.nombreArticles}">0</td>
+                                <td class="num fw-semibold"
+                                    th:text="${#numbers.formatDecimal(v.total, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Top 5 des produits vendus</h2>
+                            <div class="panel-sub">Classement par quantite</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div th:if="${#lists.isEmpty(topProduits)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i> Aucune vente enregistree.
+                        </div>
+                        <div th:unless="${#lists.isEmpty(topProduits)}">
+                            <div th:each="p, i : ${topProduits}" class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge-soft badge-neutral no-dot" th:text="${i.count}">1</span>
+                                        <span style="font-size:13px;font-weight:600;" th:text="${p.nom}">Produit</span>
+                                    </div>
+                                    <div style="font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;"
+                                         th:text="${p.quantite} + ' u · ' + ${#numbers.formatDecimal(p.chiffreAffaires, 1, 'POINT', 2, 'COMMA')} + ' DT'">
+                                        0 u · 0 DT
+                                    </div>
+                                </div>
+                                <div class="progress-xl">
+                                    <span th:style="'width:' + ${topProduits[0].quantite > 0 ? (p.quantite * 100 / topProduits[0].quantite) : 0} + '%;background:linear-gradient(90deg,#5C81FF,#315BFF);'"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/chart.umd.min.js}"></script>
+<script th:inline="javascript">
+    window.smartChartDefaults();
+    const labelsCa = /*[[${labels}]]*/ [];
+    const valeursCa = /*[[${valeurs}]]*/ [];
+
+    (function () {
+        const canvas = document.getElementById('chartCa');
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(49, 91, 255, .28)');
+        gradient.addColorStop(.55, 'rgba(49, 91, 255, .08)');
+        gradient.addColorStop(1, 'rgba(49, 91, 255, 0)');
+
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: labelsCa,
+                datasets: [{
+                    label: "Chiffre d'affaires",
+                    data: valeursCa,
+                    borderColor: '#315BFF',
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: .42,
+                    borderWidth: 2.5,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#315BFF',
+                    pointHoverBorderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                animation: { duration: 1100, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: function (c) { return window.formatDT(c.parsed.y); } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        border: { display: false },
+                        grid: { color: '#F0F3F9', drawTicks: false },
+                        ticks: { padding: 8, callback: function (v) { return v + ' DT'; } }
+                    },
+                    x: { border: { display: false }, grid: { display: false }, ticks: { padding: 6 } }
+                }
+            }
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Parametres')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('parametres')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Parametres', 'Reglages du moteur de reapprovisionnement', 'parametres')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="grid-2" style="align-items:start;">
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Moteur Smart Replenishment</h2>
+                            <div class="panel-sub">Valeurs appliquees aux prochains calculs</div>
+                        </div>
+                        <span class="badge-soft badge-neutral no-dot">
+                            maj <span th:text="${#temporals.format(parametres.updatedAt, 'dd/MM/yyyy HH:mm')}">date</span>
+                        </span>
+                    </div>
+                    <div class="panel-body">
+                        <form method="post" th:action="@{/parametres}">
+                            <div class="mb-3">
+                                <label class="form-label" for="analysisDays">Periode d'analyse (jours)</label>
+                                <input type="number" class="form-control" id="analysisDays" name="analysisDays"
+                                       min="1" max="365" required th:value="${parametres.analysisDays}">
+                                <div class="form-text">
+                                    Fenetre d'historique utilisee pour la consommation moyenne. 30 jours est un bon
+                                    compromis entre reactivite et stabilite.
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="serviceLevelZ">Coefficient z (niveau de service)</label>
+                                <input type="number" step="0.01" class="form-control" id="serviceLevelZ"
+                                       name="serviceLevelZ" min="0.5" max="3.5" required
+                                       th:value="${parametres.serviceLevelZ}">
+                                <div class="form-text">
+                                    1,28 = 90 % · 1,65 = 95 % · 2,33 = 99 %. Plus z est grand, plus le stock de
+                                    securite augmente.
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label" for="defaultLeadTimeDays">Delai par defaut (j)</label>
+                                    <input type="number" class="form-control" id="defaultLeadTimeDays"
+                                           name="defaultLeadTimeDays" min="1" required
+                                           th:value="${parametres.defaultLeadTimeDays}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="defaultCoverageDays">Couverture par defaut (j)</label>
+                                    <input type="number" class="form-control" id="defaultCoverageDays"
+                                           name="defaultCoverageDays" min="1" required
+                                           th:value="${parametres.defaultCoverageDays}">
+                                </div>
+                            </div>
+                            <div class="form-text mb-3">
+                                Ces deux valeurs pre-remplissent le formulaire de creation d'un produit.
+                                Chaque produit garde ensuite ses propres reglages.
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check2"></i> Enregistrer les parametres
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Formules utilisees</h2>
+                            <div class="panel-sub">Aucune boite noire : tout est calculable a la main</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="mb-3">
+                            <div class="kpi-label">1 · Consommation moyenne journaliere</div>
+                            <div class="mono" style="font-size:13px;">CMJ = quantite vendue / nombre de jours</div>
+                            <div class="form-text">Les jours sans vente comptent pour 0.</div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="kpi-label">2 · Stock de securite</div>
+                            <div class="mono" style="font-size:13px;">SS = z × σ × √LT</div>
+                            <div class="form-text">
+                                σ = ecart-type des ventes journalieres, LT = delai de livraison.
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="kpi-label">3 · Point de commande</div>
+                            <div class="mono" style="font-size:13px;">ROP = CMJ × LT + SS</div>
+                            <div class="form-text">Des que le stock atteint ce niveau, il faut commander.</div>
+                        </div>
+                        <div>
+                            <div class="kpi-label">4 · Quantite recommandee</div>
+                            <div class="mono" style="font-size:13px;">max(0, CMJ × (LT + couverture) + SS − stock)</div>
+                            <div class="form-text">Puis arrondi au conditionnement superieur (packSize).</div>
+                        </div>
+                        <div class="alert alert-soft alert-info mt-3" style="font-size:12px;">
+                            <i class="bi bi-info-circle"></i>
+                            Hypothese : demande stationnaire sur la periode et delai fournisseur fixe.
+                            Les ventes perdues pendant une rupture ne sont pas observees, ce qui peut
+                            sous-estimer la demande reelle.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-panel mt-18">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Etat de la base de donnees</h2>
+                        <div class="panel-sub">Schema versionne par Flyway</div>
+                    </div>
+                    <span class="badge-soft badge-ok">Migrations appliquees au demarrage</span>
+                </div>
+                <div class="panel-body">
+                    <div class="grid-2" style="gap:16px;font-size:12.5px;color:var(--muted);">
+                        <div>
+                            <p style="margin:0 0 6px;"><i class="bi bi-database"></i>
+                                Tables principales : <span class="mono">users, categories, products, sales,
+                                sale_items, stock_movements, app_settings</span>.</p>
+                            <p style="margin:0;"><i class="bi bi-clock-history"></i>
+                                L'historique des migrations est consultable dans la table
+                                <span class="mono">flyway_schema_history</span>.</p>
+                        </div>
+                        <div>
+                            <p style="margin:0 0 6px;"><i class="bi bi-shield-check"></i>
+                                <span class="mono">ddl-auto=none</span> : Hibernate ne modifie plus le schema,
+                                seules les migrations versionnees le font.</p>
+                            <p style="margin:0;"><i class="bi bi-arrow-repeat"></i>
+                                Les donnees existantes sont conservees : les migrations ajoutent des colonnes
+                                et des tables, sans jamais supprimer de lignes.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

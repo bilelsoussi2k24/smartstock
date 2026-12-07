@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Alertes de stock')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('alertes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Alertes de stock', 'Produits en rupture ou sous le seuil de securite', 'alertes')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid three mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Ruptures</div>
+                            <div class="kpi-value" style="color:var(--red);"
+                                 th:text="${#lists.size(ruptures)}">0</div>
+                            <div class="kpi-note">stock a zero</div>
+                        </div>
+                        <div class="kpi-icon red"><i class="bi bi-exclamation-octagon"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Stocks faibles</div>
+                            <div class="kpi-value" style="color:var(--orange);"
+                                 th:text="${#lists.size(stocksFaibles)}">0</div>
+                            <div class="kpi-note">sous le seuil d'alerte</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-exclamation-triangle"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Total a traiter</div>
+                            <div class="kpi-value"
+                                 th:text="${#lists.size(ruptures) + #lists.size(stocksFaibles)}">0</div>
+                            <div class="kpi-note">produits a reapprovisionner</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-clipboard-check"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(ruptures) and #lists.isEmpty(stocksFaibles)}" class="card-panel">
+                <div class="empty-state" style="padding:70px 20px;">
+                    <i class="bi bi-shield-check" style="color:var(--green);"></i>
+                    <div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:6px;">
+                        Tout est sous controle
+                    </div>
+                    Aucun produit en alerte : tous les stocks sont au-dessus de leur seuil.
+                </div>
+            </div>
+
+            <div class="grid-2-equal">
+                <div class="card-panel" th:if="${!#lists.isEmpty(ruptures)}">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">
+                                <span class="badge-soft badge-danger">Rupture</span>
+                                <span class="ms-2" th:text="'Stock epuise (' + ${#lists.size(ruptures)} + ')'">Ruptures</span>
+                            </h2>
+                            <div class="panel-sub">Ces produits ne peuvent plus etre vendus</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div th:each="p : ${ruptures}" class="d-flex align-items-center justify-content-between gap-3 py-2"
+                             style="border-bottom:1px dashed #EDF0F5;">
+                            <div class="prod-cell">
+                                <div class="prod-thumb" style="background:linear-gradient(135deg,#FEF0EF,#FDDDD9);color:var(--red);border-color:#FCE3E0;">
+                                    <i class="bi bi-box"></i>
+                                </div>
+                                <div>
+                                    <div class="prod-name" th:text="${p.nom}">Produit</div>
+                                    <div class="prod-cat" th:text="${p.categorie.nom}">Cat</div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div style="font-size:12px;font-weight:700;color:var(--red);">0 unite</div>
+                                <div class="prod-cat" th:text="'seuil ' + ${p.seuilAlerte}">seuil</div>
+                            </div>
+                            <a sec:authorize="hasRole('ADMIN')" th:href="@{/produits}" class="btn btn-soft btn-sm">
+                                <i class="bi bi-plus-lg"></i> Reapprovisionner
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel" th:if="${!#lists.isEmpty(stocksFaibles)}">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">
+                                <span class="badge-soft badge-warn">Stock faible</span>
+                                <span class="ms-2" th:text="'Sous le seuil (' + ${#lists.size(stocksFaibles)} + ')'">Stocks faibles</span>
+                            </h2>
+                            <div class="panel-sub">A commander rapidement</div>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div th:each="p : ${stocksFaibles}" class="py-2" style="border-bottom:1px dashed #EDF0F5;">
+                            <div class="d-flex align-items-center justify-content-between gap-3">
+                                <div class="prod-cell">
+                                    <div class="prod-thumb" style="background:linear-gradient(135deg,#FFF1EC,#FFE2D6);color:var(--orange);border-color:#FFE0D2;">
+                                        <i class="bi bi-box"></i>
+                                    </div>
+                                    <div>
+                                        <div class="prod-name" th:text="${p.nom}">Produit</div>
+                                        <div class="prod-cat" th:text="${p.categorie.nom}">Cat</div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div style="font-size:12px;font-weight:700;color:#B93815;"
+                                         th:text="${p.quantiteStock} + ' unite(s)'">0</div>
+                                    <div class="prod-cat" th:text="'seuil ' + ${p.seuilAlerte}">seuil</div>
+                                </div>
+                            </div>
+                            <div class="stock-bar warn mt-2" style="height:5px;">
+                                <span th:style="'width:' + ${(p.quantiteStock * 100 / (p.seuilAlerte * 2 + 1)) > 100 ? 100 : (p.quantiteStock * 100 / (p.seuilAlerte * 2 + 1))} + '%'"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-panel mt-18" th:if="${!(#lists.isEmpty(ruptures) and #lists.isEmpty(stocksFaibles))}">
+                <div class="panel-body d-flex align-items-center gap-3" style="flex-wrap:wrap;">
+                    <div class="kpi-icon blue"><i class="bi bi-lightbulb"></i></div>
+                    <div style="flex:1;min-width:220px;">
+                        <div style="font-weight:650;">Reapprovisionner depuis le catalogue</div>
+                        <div style="font-size:12.5px;color:var(--muted);">
+                            Ouvrez la fiche produit pour mettre a jour la quantite en stock et le seuil d'alerte.
+                        </div>
+                    </div>
+                    <a th:href="@{/produits}" class="btn btn-primary">
+                        <i class="bi bi-box-seam"></i> Voir le catalogue
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

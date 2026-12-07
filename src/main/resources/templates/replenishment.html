@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Smart Replenishment')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('reapprovisionnement')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Smart Replenishment', 'Quantites a commander, calculees sur vos ventes reelles', 'reapprovisionnement')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Produits a commander</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${nombreCommandes}">0</span></div>
+                            <div class="kpi-note">quantite recommandee superieure a 0</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-cart-plus"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Unites a commander</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${quantiteTotale}">0</span></div>
+                            <div class="kpi-note">arrondies au conditionnement</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-boxes"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Valeur estimee</div>
+                            <div class="kpi-value">
+                                <span data-decimals="2" th:attr="data-counter=${valeurTotale}">0</span>
+                                <span class="unit">DT</span>
+                            </div>
+                            <div class="kpi-note">au prix d'achat catalogue</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-cash-stack"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Ruptures</div>
+                            <div class="kpi-value">
+                                <span th:attr="data-counter=${repartition['CRITICAL'] != null ? repartition['CRITICAL'] : 0}">0</span>
+                            </div>
+                            <div class="kpi-note">
+                                <a th:href="@{/reapprovisionnement(priorite='CRITICAL')}"
+                                   style="color:var(--orange);font-weight:600;">Voir les urgences</a>
+                            </div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-exclamation-octagon"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-panel mb-18">
+                <div class="panel-body" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="kpi-icon blue" style="width:44px;height:44px;"><i class="bi bi-cpu"></i></div>
+                        <div>
+                            <div style="font-size:13px;font-weight:700;">Moteur algorithmique, pas d'IA</div>
+                            <div style="font-size:12px;color:var(--muted);">
+                                Analyse de <strong th:text="${parametres.analysisDays}">30</strong> jours de ventes ·
+                                niveau de service z = <strong th:text="${parametres.serviceLevelZ}">1.65</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="spacer"></div>
+                    <span class="badge-soft badge-neutral no-dot">CMJ = ventes / jours</span>
+                    <span class="badge-soft badge-neutral no-dot">SS = z · σ · √LT</span>
+                    <span class="badge-soft badge-neutral no-dot">ROP = CMJ · LT + SS</span>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/parametres}" class="btn btn-soft btn-sm">
+                        <i class="bi bi-sliders2"></i> Parametres
+                    </a>
+                </div>
+            </div>
+
+            <form method="get" th:action="@{/reapprovisionnement}" class="filter-bar">
+                <select class="form-select" name="priorite" style="flex:0 1 220px;" onchange="this.form.submit()">
+                    <option value="">Toutes les priorites</option>
+                    <option th:each="p : ${priorites}" th:value="${p.name()}"
+                            th:selected="${prioriteFiltre != null and prioriteFiltre == p}"
+                            th:text="${p.libelle + ' (' + (repartition[p.name()] != null ? repartition[p.name()] : 0) + ')'}">Priorite</option>
+                </select>
+                <select class="form-select" name="categorie" style="flex:0 1 220px;" onchange="this.form.submit()">
+                    <option value="">Toutes les categories</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.nom}"
+                            th:selected="${categorieFiltre != null and categorieFiltre == c.id}">Categorie</option>
+                </select>
+                <a th:href="@{/reapprovisionnement}" class="btn btn-outline-secondary btn-sm" title="Reinitialiser">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+                <div class="spacer"></div>
+                <span style="font-size:12px;color:var(--muted);">
+                    <strong th:text="${#lists.size(suggestions)}">0</strong> produit(s) analyse(s)
+                </span>
+            </form>
+
+            <div class="card-panel">
+                <div th:if="${#lists.isEmpty(suggestions)}" class="empty-state">
+                    <i class="bi bi-inboxes"></i>
+                    Aucun produit ne correspond a ce filtre.
+                </div>
+
+                <div class="table-responsive" th:unless="${#lists.isEmpty(suggestions)}">
+                    <table class="table table-modern">
+                        <thead>
+                        <tr>
+                            <th>Produit</th>
+                            <th class="num">Stock</th>
+                            <th class="num">CMJ</th>
+                            <th class="num">Securite</th>
+                            <th class="num">Point de cmd</th>
+                            <th class="num">Couverture</th>
+                            <th class="num">A commander</th>
+                            <th>Priorite</th>
+                            <th style="text-align:right;">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${suggestions}">
+                            <td>
+                                <div class="prod-cell">
+                                    <div class="prod-thumb"><i class="bi bi-box-seam"></i></div>
+                                    <div>
+                                        <div class="prod-name" th:text="${s.produit.nom}">Produit</div>
+                                        <div class="prod-cat">
+                                            <span th:text="${s.produit.categorie.nom}">Categorie</span>
+                                            · delai <span th:text="${s.produit.leadTimeDays}">3</span> j
+                                            · pack <span th:text="${s.produit.packSize}">1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="num fw-semibold" th:text="${s.stock}">0</td>
+                            <td class="num" th:text="${#numbers.formatDecimal(s.consommationMoyenne, 1, 'POINT', 2, 'COMMA')}">0</td>
+                            <td class="num text-muted" th:text="${s.stockSecurite}">0</td>
+                            <td class="num text-muted" th:text="${s.pointCommande}">0</td>
+                            <td class="num">
+                                <span th:if="${s.couvertureJours != null}"
+                                      th:text="${#numbers.formatDecimal(s.couvertureJours, 1, 'POINT', 1, 'COMMA')} + ' j'">0 j</span>
+                                <span th:if="${s.couvertureJours == null}" class="text-muted">—</span>
+                            </td>
+                            <td class="num fw-semibold" style="font-size:14px;"
+                                th:classappend="${s.quantiteRecommandee > 0} ? 'text-primary' : 'text-muted'"
+                                th:text="${s.quantiteRecommandee} + ' u'">0 u</td>
+                            <td>
+                                <span class="badge-soft" th:classappend="${s.priorite.style}"
+                                      th:text="${s.priorite.libelle}">Priorite</span>
+                            </td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                <button type="button" class="icon-btn" title="Pourquoi cette quantite ?"
+                                        data-bs-toggle="collapse" th:attr="data-bs-target='#why' + ${s.produit.id}">
+                                    <i class="bi bi-question-lg"></i>
+                                </button>
+                                <form th:if="${s.quantiteRecommandee > 0}" method="post" class="d-inline"
+                                      th:action="@{/reapprovisionnement/{id}/commander(id=${s.produit.id})}"
+                                      onsubmit="return confirm('Receptionner cette commande et augmenter le stock ?');">
+                                    <input type="hidden" name="quantite" th:value="${s.quantiteRecommandee}">
+                                    <button type="submit" class="icon-btn" title="Receptionner la commande">
+                                        <i class="bi bi-truck"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr class="collapse" th:each="s : ${suggestions}" th:id="'why' + ${s.produit.id}">
+                            <td colspan="9" style="background:var(--light);">
+                                <div style="display:flex;gap:12px;align-items:flex-start;">
+                                    <i class="bi bi-lightbulb" style="color:var(--blue);font-size:16px;"></i>
+                                    <div>
+                                        <div style="font-size:12.5px;font-weight:600;margin-bottom:2px;">
+                                            Pourquoi cette recommandation ?
+                                        </div>
+                                        <div style="font-size:12px;color:var(--muted);" th:text="${s.explication}">
+                                            Explication
+                                        </div>
+                                        <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+                                            Cible = CMJ x (delai + couverture) + securite, puis arrondi au
+                                            conditionnement de <span th:text="${s.produit.packSize}">1</span>.
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card-panel mt-18">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Les cinq niveaux de priorite</h2>
+                        <div class="panel-sub">Regles explicites, verifiables dans le code</div>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="grid-2" style="gap:14px;">
+                        <div class="stat-line">
+                            <span><span class="badge-soft badge-danger">Critique</span></span>
+                            <span style="font-size:12px;color:var(--muted);">stock a zero (rupture)</span>
+                        </div>
+                        <div class="stat-line">
+                            <span><span class="badge-soft badge-warn">Eleve</span></span>
+                            <span style="font-size:12px;color:var(--muted);">stock inferieur ou egal au point de commande</span>
+                        </div>
+                        <div class="stat-line">
+                            <span><span class="badge-soft badge-blue">Moyen</span></span>
+                            <span style="font-size:12px;color:var(--muted);">couverture &lt; delai + 7 jours</span>
+                        </div>
+                        <div class="stat-line">
+                            <span><span class="badge-soft badge-neutral">Faible</span></span>
+                            <span style="font-size:12px;color:var(--muted);">sous le seuil d'alerte ou couverture insuffisante</span>
+                        </div>
+                        <div class="stat-line">
+                            <span><span class="badge-soft badge-ok">Normal</span></span>
+                            <span style="font-size:12px;color:var(--muted);">aucun besoin identifie</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

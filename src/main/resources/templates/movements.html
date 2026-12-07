@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Mouvements de stock')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('mouvements')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Mouvements de stock', 'Journal trace de chaque variation', 'mouvements')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="kpi-grid three mb-18">
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Mouvements</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${totalMouvements}">0</span></div>
+                            <div class="kpi-note">sur la selection courante</div>
+                        </div>
+                        <div class="kpi-icon blue"><i class="bi bi-arrow-left-right"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Unites entrees</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${totalEntrees}">0</span></div>
+                            <div class="kpi-note">achats, retours, stock initial</div>
+                        </div>
+                        <div class="kpi-icon green"><i class="bi bi-box-arrow-in-down"></i></div>
+                    </div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-top">
+                        <div>
+                            <div class="kpi-label">Unites sorties</div>
+                            <div class="kpi-value"><span th:attr="data-counter=${totalSorties}">0</span></div>
+                            <div class="kpi-note">ventes et ajustements negatifs</div>
+                        </div>
+                        <div class="kpi-icon orange"><i class="bi bi-box-arrow-up"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="get" th:action="@{/mouvements}" class="filter-bar">
+                <select class="form-select" name="produit" style="flex:0 1 240px;">
+                    <option value="">Tous les produits</option>
+                    <option th:each="p : ${produits}" th:value="${p.id}" th:text="${p.nom}"
+                            th:selected="${produitSelectionne != null and produitSelectionne == p.id}">Produit</option>
+                </select>
+                <select class="form-select" name="type" style="flex:0 1 210px;">
+                    <option value="">Tous les types</option>
+                    <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.libelle}"
+                            th:selected="${typeSelectionne != null and typeSelectionne == t}">Type</option>
+                </select>
+                <input type="date" class="form-control" name="du" th:value="${du}" style="flex:0 1 170px;"
+                       title="Date de debut">
+                <input type="date" class="form-control" name="au" th:value="${au}" style="flex:0 1 170px;"
+                       title="Date de fin">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-funnel"></i> Filtrer
+                </button>
+                <a th:href="@{/mouvements}" class="btn btn-outline-secondary btn-sm" title="Reinitialiser">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+                <div class="spacer"></div>
+                <span style="font-size:12px;color:var(--muted);">
+                    <strong th:text="${totalMouvements}">0</strong> mouvement(s)
+                </span>
+            </form>
+
+            <div class="card-panel">
+                <div th:if="${#lists.isEmpty(mouvements)}" class="empty-state">
+                    <i class="bi bi-journal-x"></i>
+                    Aucun mouvement ne correspond a ces filtres.
+                    <div style="font-size:12px;margin-top:6px;">
+                        Les ventes, entrees et ajustements alimentent automatiquement ce journal.
+                    </div>
+                </div>
+
+                <div class="table-responsive" th:unless="${#lists.isEmpty(mouvements)}">
+                    <table class="table table-modern">
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Produit</th>
+                            <th>Type</th>
+                            <th class="num">Variation</th>
+                            <th class="num">Avant</th>
+                            <th class="num">Apres</th>
+                            <th>Utilisateur</th>
+                            <th>Motif</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${mouvements}">
+                            <td class="text-muted" style="white-space:nowrap;"
+                                th:text="${#temporals.format(m.date, 'dd/MM/yyyy HH:mm')}">date</td>
+                            <td>
+                                <div class="prod-cell">
+                                    <div class="prod-thumb"><i class="bi bi-box-seam"></i></div>
+                                    <div>
+                                        <div class="prod-name" th:text="${m.produit.nom}">Produit</div>
+                                        <div class="prod-cat" th:text="${m.produit.categorie.nom}">Categorie</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge-soft no-dot"
+                                      th:classappend="${m.type.entree} ? 'badge-ok' : 'badge-warn'">
+                                    <i th:class="'bi ' + ${m.type.icone}"></i>
+                                    <span th:text="${m.type.libelle}">Type</span>
+                                </span>
+                            </td>
+                            <td class="num fw-semibold"
+                                th:classappend="${m.type.entree} ? 'text-success' : 'text-danger'"
+                                th:text="(${m.type.entree} ? '+' : '-') + ${m.quantite}">+0</td>
+                            <td class="num text-muted" th:text="${m.quantiteAvant}">0</td>
+                            <td class="num fw-semibold" th:text="${m.quantiteApres}">0</td>
+                            <td class="text-muted" th:text="${m.utilisateur != null ? m.utilisateur.fullName : '—'}">—</td>
+                            <td style="font-size:12px;">
+                                <span th:text="${m.motif ?: '—'}">Motif</span>
+                                <a th:if="${m.vente != null}" th:href="@{/ventes/{id}(id=${m.vente.id})}"
+                                   class="link" style="margin-left:4px;" th:text="'#' + ${m.vente.id}">#1</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-center align-items-center gap-1 mt-3" th:if="${totalPages > 1}">
+                    <a class="btn btn-sm btn-outline-secondary"
+                       th:href="@{/mouvements(produit=${produitSelectionne},type=${typeSelectionne},du=${du},au=${au},page=${pageCourante - 1})}"
+                       th:if="${pageCourante > 0}" title="Page precedente">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <a th:each="i : ${pages}" class="btn btn-sm"
+                       th:classappend="${i == pageCourante} ? 'btn-primary' : 'btn-outline-secondary'"
+                       th:href="@{/mouvements(produit=${produitSelectionne},type=${typeSelectionne},du=${du},au=${au},page=${i})}"
+                       th:text="${i + 1}">1</a>
+                    <a class="btn btn-sm btn-outline-secondary"
+                       th:href="@{/mouvements(produit=${produitSelectionne},type=${typeSelectionne},du=${du},au=${au},page=${pageCourante + 1})}"
+                       th:if="${pageCourante + 1 < totalPages}" title="Page suivante">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-panel mt-18">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Comment lire ce journal</h2>
+                        <div class="panel-sub">Chaque ligne explique une variation de stock</div>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="grid-2" style="gap:18px;">
+                        <div>
+                            <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px;">
+                                <strong>Variation</strong> = quantite du mouvement. Le signe vient du type :
+                                une vente sort du stock, un achat ou un retour en fait entrer.
+                            </p>
+                            <p style="font-size:12.5px;color:var(--muted);margin:0;">
+                                <strong>Avant / Apres</strong> permettent de verifier le calcul :
+                                <em>avant + variation = apres</em>, sans avoir a rejouer tout l'historique.
+                            </p>
+                        </div>
+                        <div>
+                            <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px;">
+                                <strong>Traçabilite</strong> : chaque mouvement est ecrit dans la meme
+                                transaction que l'operation metier. Si la vente echoue, le mouvement
+                                est annule avec elle.
+                            </p>
+                            <p style="font-size:12.5px;color:var(--muted);margin:0;">
+                                <strong>Motif</strong> indique l'origine exacte (vente #, reception d'une
+                                commande recommandee, ajustement d'inventaire...).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion · SmartStock</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23315BFF'/%3E%3Cpath d='M8.5 20.5h3.2v-5h2.9v5h3.1v-8h2.8v8h3v2.2H8.5z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body class="app-body">
+
+<div class="login-page">
+    <section class="login-visual">
+        <div class="d-flex align-items-center gap-2">
+            <div class="brand-logo"><i class="bi bi-box-seam-fill"></i></div>
+            <div>
+                <div class="brand-name">SmartStock</div>
+                <div class="brand-sub">GESTION DE STOCK</div>
+            </div>
+        </div>
+
+        <div>
+            <div class="login-feature" style="margin-bottom:18px;">
+                <span class="badge-soft no-dot" style="background:rgba(49,91,255,.16);color:#AFC4FF;">PLATEFORME SAAS · V3</span>
+            </div>
+            <h1 class="login-headline">Pilotez votre stock,<br>vos ventes et vos <span class="accent">marges</span>.</h1>
+            <p class="login-sub">Catalogue, ventes multi-produits, alertes de rupture et statistiques :
+                tout votre commerce dans une interface rapide et lisible.</p>
+
+            <div class="login-features">
+                <div class="login-feature">
+                    <span class="tick"><i class="bi bi-check-lg"></i></span>
+                    Catalogue et categories centralises
+                </div>
+                <div class="login-feature">
+                    <span class="tick"><i class="bi bi-check-lg"></i></span>
+                    Encaissement multi-produits avec stock mis a jour
+                </div>
+                <div class="login-feature">
+                    <span class="tick"><i class="bi bi-check-lg"></i></span>
+                    Alertes de rupture et de stock faible
+                </div>
+                <div class="login-feature">
+                    <span class="tick"><i class="bi bi-check-lg"></i></span>
+                    Statistiques et graphiques en temps reel
+                </div>
+            </div>
+
+            <div class="login-art">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span style="font-size:11px;letter-spacing:.12em;color:#7E8CA8;font-weight:700;">CHIFFRE D'AFFAIRES · 7 JOURS</span>
+                    <span class="badge-soft no-dot" style="background:rgba(18,183,106,.16);color:#6EE7B7;">
+                        <i class="bi bi-arrow-up-right"></i> live
+                    </span>
+                </div>
+                <div class="login-art-bars">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="d-flex justify-content-between mt-2" style="font-size:10px;color:#5A6A86;letter-spacing:.06em;">
+                    <span>LUN</span><span>MAR</span><span>MER</span><span>JEU</span><span>VEN</span><span>SAM</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="color:#54637C;font-size:11px;letter-spacing:.08em;">SPRING BOOT &middot; MYSQL &middot; THYMELEAF</div>
+    </section>
+
+    <section class="login-card-wrap">
+        <div class="login-card">
+            <div class="d-flex align-items-center gap-2 d-lg-none mb-4">
+                <div class="brand-logo"><i class="bi bi-box-seam-fill"></i></div>
+                <div>
+                    <div class="brand-name" style="color:var(--navy);">SmartStock</div>
+                    <div class="brand-sub" style="color:var(--muted);">GESTION DE STOCK</div>
+                </div>
+            </div>
+
+            <h2>Bon retour 👋</h2>
+            <p class="lead-sm">Connectez-vous pour acceder a votre espace de gestion.</p>
+
+            <div class="alert alert-danger alert-soft mb-3" th:if="${param.error}">
+                <i class="bi bi-shield-exclamation"></i>
+                <span>Identifiant ou mot de passe incorrect. Verifiez vos informations.</span>
+            </div>
+            <div class="alert alert-success alert-soft mb-3" th:if="${param.logout}">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Vous etes deconnecte. A bientot !</span>
+            </div>
+
+            <form th:action="@{/login}" method="post" id="formLogin">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Identifiant</label>
+                    <div class="input-icon">
+                        <i class="bi bi-person-badge"></i>
+                        <input type="text" class="form-control" id="username" name="username"
+                               placeholder="admin" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label" for="password">Mot de passe</label>
+                    </div>
+                    <div class="input-icon position-relative">
+                        <i class="bi bi-lock"></i>
+                        <input type="password" class="form-control" id="password" name="password"
+                               placeholder="Votre mot de passe" autocomplete="current-password" required
+                               style="padding-right:46px;">
+                        <button type="button" class="pwd-toggle" id="togglePwd" aria-label="Afficher le mot de passe">
+                            <i class="bi bi-eye" id="togglePwdIcon"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2" id="btnLogin">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>Se connecter</span>
+                </button>
+            </form>
+
+            <div class="demo-box">
+                <i class="bi bi-shield-lock"></i>
+                Acces reserve aux comptes autorises. Contactez l'administrateur si vous avez
+                perdu vos identifiants.
+            </div>
+        </div>
+    </section>
+</div>
+
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+<script>
+    (function () {
+        var champ = document.getElementById("password");
+        var bouton = document.getElementById("togglePwd");
+        var icone = document.getElementById("togglePwdIcon");
+        bouton.addEventListener("click", function () {
+            var visible = champ.type === "text";
+            champ.type = visible ? "password" : "text";
+            icone.className = visible ? "bi bi-eye" : "bi bi-eye-slash";
+            bouton.setAttribute("aria-label", visible ? "Afficher le mot de passe" : "Masquer le mot de passe");
+            champ.focus();
+        });
+
+        var envoiEnCours = false;
+        document.getElementById("formLogin").addEventListener("submit", function (event) {
+            // Ne jamais desactiver le bouton ici : Chrome annule l'envoi
+            // lorsque son declencheur est desactive pendant l'evenement submit.
+            if (envoiEnCours) {
+                event.preventDefault();
+                return;
+            }
+            envoiEnCours = true;
+            var b = document.getElementById("btnLogin");
+            b.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Connexion...</span>';
+            b.setAttribute("aria-busy", "true");
+        });
+    })();
+</script>
+</body>
+</html>

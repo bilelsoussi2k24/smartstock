@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nouvelle vente')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('ventes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Nouvelle vente', 'Selectionnez les produits, ajustez les quantites, validez', 'ventes')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="pos-grid">
+                <section class="card-panel">
+                    <div class="panel-head" style="flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <h2 class="panel-title">Catalogue disponible</h2>
+                            <div class="panel-sub"><span id="compteurProduits" th:text="${#lists.size(produits)}">0</span> produit(s) en stock</div>
+                        </div>
+                        <div class="input-icon" style="flex:1 1 240px;max-width:320px;">
+                            <i class="bi bi-search"></i>
+                            <input type="search" class="form-control" id="rechercheProduit"
+                                   placeholder="Rechercher un produit..." autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div class="d-flex flex-wrap gap-2 mb-3" id="filtresCategorie">
+                            <button type="button" class="btn btn-soft btn-sm actif" data-categorie="">Tous</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    th:each="c : ${categories}" th:text="${c.nom}"
+                                    th:attr="data-categorie=${c.nom}">Cat</button>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(produits)}" class="empty-state">
+                            <i class="bi bi-box"></i>
+                            Aucun produit en stock : reapprovisionnez le catalogue avant de vendre.
+                        </div>
+
+                        <div class="pos-products" id="grilleProduits">
+                            <div class="pos-item" th:each="p : ${produits}"
+                                 th:attr="data-id=${p.id},data-nom=${p.nom},data-prix=${p.prixUnitaire},data-stock=${p.quantiteStock},data-categorie=${p.categorie.nom}">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <span class="badge-soft badge-neutral no-dot" th:text="${p.categorie.nom}"
+                                          style="font-size:9.5px;">Cat</span>
+                                    <span class="badge-soft badge-warn no-dot" th:if="${p.enAlerte and !p.enRupture}"
+                                          th:text="${p.quantiteStock} + ' restants'" style="font-size:9.5px;">0</span>
+                                </div>
+                                <div class="name" th:text="${p.nom}">Produit</div>
+                                <div class="meta">
+                                    <span th:text="'Stock : ' + ${p.quantiteStock}">Stock</span>
+                                </div>
+                                <div class="foot">
+                                    <span class="price"
+                                          th:text="${#numbers.formatDecimal(p.prixUnitaire, 1, 'POINT', 2, 'COMMA')} + ' DT'">0</span>
+                                    <button type="button" class="add" aria-label="Ajouter au panier">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card-panel cart-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title">Panier</h2>
+                            <div class="panel-sub"><span id="nbArticles">0</span> article(s)</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="viderPanier">
+                            <i class="bi bi-x-circle"></i> Vider
+                        </button>
+                    </div>
+
+                    <div class="panel-body">
+                        <div id="panierVide" class="empty-state" style="padding:34px 10px;">
+                            <i class="bi bi-cart"></i>
+                            Cliquez sur un produit pour l'ajouter au panier.
+                        </div>
+
+                        <div id="corpsPanier"></div>
+
+                        <form th:action="@{/ventes}" method="post" id="formVente" class="mt-3">
+                            <div id="lignesCachees"></div>
+                            <div class="cart-total">
+                                <span class="label">Total a payer</span>
+                                <span class="value" id="totalPanier">0,00 DT</span>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 py-2 mt-3" id="btnValider" disabled>
+                                <i class="bi bi-check2-circle"></i> Confirmer la vente
+                            </button>
+                            <div class="text-center mt-2" style="font-size:11px;color:var(--muted);">
+                                Le stock est decremente automatiquement a la validation.
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    (function () {
+        var panier = new Map();
+        var corps = document.getElementById('corpsPanier');
+        var lignesCachees = document.getElementById('lignesCachees');
+        var totalEl = document.getElementById('totalPanier');
+        var btnValider = document.getElementById('btnValider');
+        var panierVide = document.getElementById('panierVide');
+        var nbArticles = document.getElementById('nbArticles');
+
+        function rendre() {
+            corps.innerHTML = '';
+            var total = 0;
+            var articles = 0;
+
+            panier.forEach(function (ligne, id) {
+                total += ligne.prix * ligne.quantite;
+                articles += ligne.quantite;
+
+                var row = document.createElement('div');
+                row.className = 'cart-row';
+
+                var infos = document.createElement('div');
+                var nom = document.createElement('div');
+                nom.className = 'cart-name';
+                nom.textContent = ligne.nom;
+                var prix = document.createElement('div');
+                prix.className = 'cart-price';
+                prix.textContent = window.formatDT(ligne.prix) + ' / unite';
+                infos.appendChild(nom);
+                infos.appendChild(prix);
+
+                var stepper = document.createElement('div');
+                stepper.className = 'qty-stepper';
+                var moins = document.createElement('button');
+                moins.type = 'button';
+                moins.innerHTML = '<i class="bi bi-dash"></i>';
+                moins.addEventListener('click', function () { changer(id, -1); });
+                var champ = document.createElement('input');
+                champ.type = 'number';
+                champ.min = '1';
+                champ.max = String(ligne.stock);
+                champ.value = String(ligne.quantite);
+                champ.addEventListener('change', function () {
+                    var v = parseInt(champ.value, 10);
+                    if (isNaN(v) || v < 1) { v = 1; }
+                    if (v > ligne.stock) { v = ligne.stock; }
+                    panier.get(id).quantite = v;
+                    rendre();
+                });
+                var plus = document.createElement('button');
+                plus.type = 'button';
+                plus.innerHTML = '<i class="bi bi-plus"></i>';
+                plus.addEventListener('click', function () { changer(id, 1); });
+                stepper.appendChild(moins);
+                stepper.appendChild(champ);
+                stepper.appendChild(plus);
+
+                var somme = document.createElement('div');
+                somme.style.fontWeight = '700';
+                somme.style.fontVariantNumeric = 'tabular-nums';
+                somme.style.fontSize = '13px';
+                somme.textContent = window.formatDT(ligne.prix * ligne.quantite);
+
+                row.appendChild(infos);
+                row.appendChild(stepper);
+                row.appendChild(somme);
+
+                var supprimer = document.createElement('button');
+                supprimer.type = 'button';
+                supprimer.className = 'icon-btn danger';
+                supprimer.style.width = '28px';
+                supprimer.style.height = '28px';
+                supprimer.title = 'Retirer';
+                supprimer.innerHTML = '<i class="bi bi-x-lg" style="font-size:11px;"></i>';
+                supprimer.addEventListener('click', function () {
+                    panier.delete(id);
+                    rendre();
+                });
+                row.appendChild(supprimer);
+
+                corps.appendChild(row);
+            });
+
+            lignesCachees.innerHTML = '';
+            panier.forEach(function (ligne, id) {
+                var champId = document.createElement('input');
+                champId.type = 'hidden';
+                champId.name = 'produitId';
+                champId.value = String(id);
+                var champQte = document.createElement('input');
+                champQte.type = 'hidden';
+                champQte.name = 'quantite';
+                champQte.value = String(ligne.quantite);
+                lignesCachees.appendChild(champId);
+                lignesCachees.appendChild(champQte);
+            });
+
+            totalEl.textContent = window.formatDT(total);
+            nbArticles.textContent = String(articles);
+            btnValider.disabled = panier.size === 0;
+            panierVide.style.display = panier.size === 0 ? '' : 'none';
+        }
+
+        function changer(id, delta) {
+            var ligne = panier.get(id);
+            if (!ligne) { return; }
+            ligne.quantite = Math.min(ligne.stock, Math.max(1, ligne.quantite + delta));
+            rendre();
+        }
+
+        function ajouter(carte) {
+            var id = carte.getAttribute('data-id');
+            var stock = parseInt(carte.getAttribute('data-stock'), 10);
+            if (panier.has(id)) {
+                changer(id, 1);
+                return;
+            }
+            panier.set(id, {
+                nom: carte.getAttribute('data-nom'),
+                prix: parseFloat(carte.getAttribute('data-prix')),
+                stock: stock,
+                quantite: 1
+            });
+            rendre();
+        }
+
+        document.querySelectorAll('.pos-item').forEach(function (carte) {
+            carte.addEventListener('click', function () { ajouter(carte); });
+        });
+
+        // recherche instantanee
+        var recherche = document.getElementById('rechercheProduit');
+        var categorieActive = '';
+        function filtrer() {
+            var q = (recherche.value || '').toLowerCase().trim();
+            var visibles = 0;
+            document.querySelectorAll('.pos-item').forEach(function (carte) {
+                var nom = carte.getAttribute('data-nom').toLowerCase();
+                var cat = carte.getAttribute('data-categorie');
+                var ok = nom.indexOf(q) !== -1 && (categorieActive === '' || cat === categorieActive);
+                carte.style.display = ok ? '' : 'none';
+                if (ok) { visibles++; }
+            });
+            document.getElementById('compteurProduits').textContent = String(visibles);
+        }
+        recherche.addEventListener('input', filtrer);
+
+        document.querySelectorAll('#filtresCategorie button').forEach(function (bouton) {
+            bouton.addEventListener('click', function () {
+                document.querySelectorAll('#filtresCategorie button').forEach(function (b) {
+                    b.classList.remove('actif', 'btn-soft');
+                    b.classList.add('btn-outline-secondary');
+                });
+                bouton.classList.remove('btn-outline-secondary');
+                bouton.classList.add('btn-soft', 'actif');
+                categorieActive = bouton.getAttribute('data-categorie');
+                filtrer();
+            });
+        });
+
+        document.getElementById('viderPanier').addEventListener('click', function () {
+            panier.clear();
+            rendre();
+        });
+
+        document.getElementById('formVente').addEventListener('submit', function (e) {
+            if (panier.size === 0) {
+                e.preventDefault();
+            }
+        });
+
+        rendre();
+    })();
+</script>
+</body>
+</html>

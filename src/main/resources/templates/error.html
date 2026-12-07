@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Erreur · SmartStock</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<div style="min-height:100vh;display:grid;place-items:center;padding:24px;
+            background:radial-gradient(900px 420px at 50% -10%, #E8EDFF, transparent 60%), var(--bg);">
+    <div class="login-card text-center" style="max-width:470px;padding:38px;">
+        <div style="width:62px;height:62px;border-radius:19px;margin:0 auto 18px;display:grid;place-items:center;
+                    font-size:26px;color:var(--orange);background:var(--orange-soft);border:1px solid #FFE0D2;">
+            <i class="bi bi-exclamation-triangle"></i>
+        </div>
+        <div class="kpi-label" th:text="${'Erreur ' + (statut ?: (status ?: 500))}">Erreur 500</div>
+        <h2 class="mt-1 mb-2" style="font-size:22px;" th:text="${titre ?: (error ?: 'Une erreur est survenue')}">Erreur</h2>
+        <p style="color:var(--muted);font-size:13.5px;" th:text="${message ?: 'Cette page est indisponible.'}">message</p>
+        <p class="mono" style="font-size:11.5px;color:var(--muted-2);background:#F7F9FC;border-radius:9px;padding:8px 10px;"
+           th:if="${chemin}" th:text="${chemin}">/chemin</p>
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <a th:href="@{/dashboard}" class="btn btn-primary">
+                <i class="bi bi-grid-1x2"></i> Tableau de bord
+            </a>
+            <a th:href="@{/produits}" class="btn btn-outline-secondary">Produits</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

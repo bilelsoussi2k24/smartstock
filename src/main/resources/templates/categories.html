@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Categories')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('categories')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Categories', 'Organisez votre catalogue par famille de produits', 'categories')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="page-toolbar">
+                <div class="page-title">
+                    <span th:text="${#lists.size(categories)}">0</span>
+                    <span class="count">categorie(s) au catalogue</span>
+                </div>
+                <div class="spacer"></div>
+                <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCategorie"
+                   data-categorie-mode="creation">
+                    <i class="bi bi-plus-lg"></i> Nouvelle categorie
+                </a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(categories)}" class="card-panel">
+                <div class="empty-state">
+                    <i class="bi bi-tags"></i>
+                    Aucune categorie pour le moment. Creez la premiere pour organiser vos produits.
+                </div>
+            </div>
+
+            <div class="cat-grid">
+                <div class="cat-card" th:each="c : ${categories}"
+                     th:with="icone=${#strings.equalsIgnoreCase(c.nom, 'alimentation') ? 'bi-basket'
+                             : (#strings.equalsIgnoreCase(c.nom, 'boissons') ? 'bi-cup-straw'
+                             : (#strings.equalsIgnoreCase(c.nom, 'hygiene') ? 'bi-droplet-half'
+                             : (#strings.equalsIgnoreCase(c.nom, 'electronique') ? 'bi-cpu'
+                             : (#strings.equalsIgnoreCase(c.nom, 'quincaillerie') ? 'bi-tools' : 'bi-tag'))))}">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <div class="cat-icon" th:classappend="${icone}">
+                            <i th:class="'bi ' + ${icone}"></i>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <a href="#" class="icon-btn" title="Modifier"
+                               data-bs-toggle="modal" data-bs-target="#modalCategorie" data-categorie-mode="edition"
+                               th:attr="data-id=${c.id},data-nom=${c.nom},data-description=${c.description}">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="#" class="icon-btn danger" title="Supprimer"
+                               data-bs-toggle="modal" data-bs-target="#modalSuppressionCategorie"
+                               th:attr="data-id=${c.id},data-nom=${c.nom}">
+                                <i class="bi bi-trash3"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="cat-name" th:text="${c.nom}">Categorie</div>
+                    <div class="cat-desc"
+                         th:text="${c.description != null and !c.description.isBlank()} ? ${c.description} : 'Aucune description.'">
+                        Description
+                    </div>
+
+                    <div class="cat-foot">
+                        <span class="cat-count">
+                            <i class="bi bi-box-seam"></i>
+                            <strong th:text="${compteurs[c.id] ?: 0}">0</strong> produit(s)
+                        </span>
+                        <a th:href="@{/produits(categorie=${c.id})}" class="link" style="font-size:12px;font-weight:600;">
+                            Voir <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale categorie -->
+            <div class="modal fade" id="modalCategorie" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form th:action="@{/categories}" method="post" id="formCategorie">
+                            <div class="modal-header">
+                                <div>
+                                    <h5 class="modal-title" id="titreModalCategorie">Nouvelle categorie</h5>
+                                    <div class="panel-sub" id="sousTitreModalCategorie">Regroupez vos produits par famille</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label" for="nomCategorie">Nom de la categorie</label>
+                                    <input type="text" class="form-control" id="nomCategorie" name="nom"
+                                           maxlength="80" required placeholder="Ex : Boissons">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="descriptionCategorie">Description</label>
+                                    <textarea class="form-control" id="descriptionCategorie" name="description"
+                                              rows="3" maxlength="255"
+                                              placeholder="Ex : Eaux, jus et boissons diverses"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check2"></i> Enregistrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale suppression -->
+            <div class="modal fade" id="modalSuppressionCategorie" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content">
+                        <form th:action="@{/categories}" method="post" id="formSuppressionCategorie">
+                            <div class="modal-body text-center" style="padding:28px 24px 12px;">
+                                <div style="width:52px;height:52px;border-radius:16px;background:var(--red-soft);color:var(--red);
+                                            display:grid;place-items:center;font-size:22px;margin:0 auto 14px;">
+                                    <i class="bi bi-trash3"></i>
+                                </div>
+                                <h5 class="modal-title mb-2">Supprimer cette categorie ?</h5>
+                                <p style="font-size:13px;color:var(--muted);margin:0;">
+                                    <strong id="nomCategorieSuppression">Categorie</strong> sera supprimee.
+                                    Impossible si elle contient encore des produits.
+                                </p>
+                            </div>
+                            <div class="modal-footer" style="justify-content:center;">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-danger-soft">
+                                    <i class="bi bi-trash3"></i> Supprimer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    (function () {
+        var modale = document.getElementById('modalCategorie');
+        var form = document.getElementById('formCategorie');
+        var actionCreation = form.getAttribute('action');
+        var nom = document.getElementById('nomCategorie');
+        var description = document.getElementById('descriptionCategorie');
+        var titre = document.getElementById('titreModalCategorie');
+        var sousTitre = document.getElementById('sousTitreModalCategorie');
+
+        modale.addEventListener('show.bs.modal', function (event) {
+            var declencheur = event.relatedTarget;
+            if (!declencheur) { return; }
+            if (declencheur.getAttribute('data-categorie-mode') === 'edition') {
+                form.setAttribute('action', actionCreation + '/' + declencheur.getAttribute('data-id'));
+                titre.textContent = 'Modifier la categorie';
+                sousTitre.textContent = 'Mettez a jour le nom ou la description';
+                nom.value = declencheur.getAttribute('data-nom');
+                description.value = declencheur.getAttribute('data-description') || '';
+            } else {
+                form.setAttribute('action', actionCreation);
+                form.reset();
+                titre.textContent = 'Nouvelle categorie';
+                sousTitre.textContent = 'Regroupez vos produits par famille';
+            }
+        });
+
+        document.getElementById('modalSuppressionCategorie').addEventListener('show.bs.modal', function (event) {
+            var declencheur = event.relatedTarget;
+            if (!declencheur) { return; }
+            document.getElementById('nomCategorieSuppression').textContent = declencheur.getAttribute('data-nom');
+            document.getElementById('formSuppressionCategorie')
+                .setAttribute('action', '/categories/' + declencheur.getAttribute('data-id') + '/supprimer');
+        });
+    })();
+</script>
+</body>
+</html>
