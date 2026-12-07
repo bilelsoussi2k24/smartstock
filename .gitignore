@@ -1,0 +1,25 @@
+# Maven
+target/
+
+# Données générées à l'exécution (persistance CSV locale)
+data/
+export/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Logs et fichiers temporaires
+*.log
+*.tmp
+
+# Outils locaux
+.freebuff/
