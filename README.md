@@ -24,6 +24,7 @@ moteur de recommandation de reapprovisionnement.
 | Alertes | Ruptures et stocks sous le seuil |
 | Statistiques | Chiffre d'affaires, panier moyen, ventes par jour, top produits, repartition par categorie |
 | Smart Replenishment | CMJ, ecart-type, stock de securite, point de commande, quantite recommandee arrondie au pack, 5 priorites, explication de chaque recommandation |
+| Assistant IA | Chat ADMIN en francais/anglais : ruptures, seuils, valeur du stock, top ventes, rotation, ventes de la semaine, resume et recommandations. Moteur local a base de regles, synthese externe optionnelle, lecture seule |
 | Utilisateurs | Comptes ADMIN / EMPLOYEE, roles, activation, reinitialisation de mot de passe (BCrypt) |
 | Parametres | Fenetre d'analyse, coefficient z, delais et couverture par defaut du moteur |
 | Securite | Authentification Spring Security, BCrypt, routes protegees, CSRF, validation serveur |
@@ -156,6 +157,8 @@ src/main/java/com/smartstock/
   problematique, architecture, code ligne par ligne, collections, exceptions et tests, limites.
 - [docs/DEMO-10-ETAPES.md](docs/DEMO-10-ETAPES.md) — scenario de soutenance en 10 etapes.
 - [docs/GUIDE-INSTALLATION-WINDOWS.md](docs/GUIDE-INSTALLATION-WINDOWS.md) — installation et depannage.
+- [docs/ASSISTANT-IA.md](docs/ASSISTANT-IA.md) — AI Stock Assistant : architecture, intentions reconnues,
+  mode local, configuration d'une API externe et securite.
 
 ---
 

@@ -8,7 +8,10 @@
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/assistant.css}">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23315BFF'/%3E%3Cpath d='M8.5 20.5h3.2v-5h2.9v5h3.1v-8h2.8v8h3v2.2H8.5z' fill='white'/%3E%3C/svg%3E">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}">
 </head>
 <body class="app-body">
 
@@ -59,6 +62,10 @@
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/mouvements}" class="nav-link-custom"
            th:classappend="${active == 'mouvements'} ? 'active'">
             <i class="bi bi-arrow-left-right"></i><span class="nav-label">Mouvements</span>
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/assistant}" class="nav-link-custom"
+           th:classappend="${active == 'assistant'} ? 'active'">
+            <i class="bi bi-stars"></i><span class="nav-label">Assistant IA</span>
         </a>
 
         <div class="nav-section" sec:authorize="hasRole('ADMIN')">Administration</div>

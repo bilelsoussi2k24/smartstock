@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('AI Stock Assistant')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('assistant')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('AI Stock Assistant', 'Interrogez votre stock en langage naturel', 'assistant')}"></header>
+
+        <main class="app-content page-enter">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="assistant-layout">
+                <section class="chat-card">
+                    <div class="chat-head">
+                        <div class="chat-avatar"><i class="bi bi-stars"></i></div>
+                        <div class="chat-head-text">
+                            <div class="chat-title">Assistant Stock</div>
+                            <div class="chat-sub">Lecture seule · donnees reelles de la base</div>
+                        </div>
+                        <span class="chat-mode" th:if="${iaConfiguree}">
+                            <i class="bi bi-cpu"></i> <span th:text="${modeleIa}">IA</span>
+                        </span>
+                        <span class="chat-mode local" th:unless="${iaConfiguree}">
+                            <i class="bi bi-shield-check"></i> Moteur local
+                        </span>
+                        <button type="button" class="chat-reset" id="chatReset" title="Nouvelle conversation">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+                    <div class="chat-suggestions">
+                        <span class="chat-suggestions-label">Suggestions</span>
+                        <div class="chat-chips">
+                            <button type="button" class="chat-chip" th:each="s : ${suggestions}"
+                                    th:text="${s}" th:attr="data-question=${s}"></button>
+                        </div>
+                    </div>
+
+                    <form class="chat-form" id="chatForm" autocomplete="off">
+                        <label for="chatInput" class="visually-hidden">Votre question</label>
+                        <textarea id="chatInput" rows="1" maxlength="500" required
+                                  placeholder="Ex. : Quels produits sont en rupture de stock ?"></textarea>
+                        <button type="submit" class="btn btn-primary chat-send" id="sendBtn">
+                            <i class="bi bi-send-fill"></i><span>Envoyer</span>
+                        </button>
+                    </form>
+                    <div class="chat-hint">
+                        <i class="bi bi-info-circle"></i>
+                        L'assistant analyse et recommande uniquement : il ne modifie jamais le stock.
+                    </div>
+                </section>
+
+                <aside class="chat-side card-panel">
+                    <h2 class="chat-side-title">Ce que je sais faire</h2>
+                    <ul class="chat-side-list">
+                        <li><i class="bi bi-boxes"></i> Etat du catalogue et valeur du stock</li>
+                        <li><i class="bi bi-exclamation-octagon"></i> Ruptures et stocks sous le seuil</li>
+                        <li><i class="bi bi-graph-down-arrow"></i> Risques de rupture et rotation faible</li>
+                        <li><i class="bi bi-trophy"></i> Produits les plus et les moins vendus</li>
+                        <li><i class="bi bi-cart-check"></i> Reapprovisionnement prioritaire</li>
+                        <li><i class="bi bi-receipt"></i> Ventes de la semaine et panier moyen</li>
+                    </ul>
+                    <div class="chat-side-note">
+                        Comprend le francais et l'anglais. Les chiffres proviennent des ventes,
+                        produits et mouvements enregistres dans MySQL.
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    (function () {
+        const zone = document.getElementById('chatMessages');
+        const form = document.getElementById('chatForm');
+        const input = document.getElementById('chatInput');
+        const bouton = document.getElementById('sendBtn');
+        const reset = document.getElementById('chatReset');
+        const csrfMeta = document.querySelector('meta[name="_csrf"]');
+        const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+        const csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
+        const csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.getAttribute('content') : 'X-CSRF-TOKEN';
+
+        function defiler() {
+            zone.scrollTop = zone.scrollHeight;
+        }
+
+        function bulle(role) {
+            const article = document.createElement('article');
+            article.className = 'chat-msg ' + role;
+            const avatar = document.createElement('div');
+            avatar.className = 'chat-msg-avatar';
+            const icone = document.createElement('i');
+            icone.className = role === 'user' ? 'bi bi-person-fill' : 'bi bi-stars';
+            avatar.appendChild(icone);
+            const corps = document.createElement('div');
+            corps.className = 'chat-bubble';
+            article.appendChild(avatar);
+            article.appendChild(corps);
+            zone.appendChild(article);
+            defiler();
+            return corps;
+        }
+
+        function paragraphes(conteneur, texte) {
+            String(texte || '').split(/\n{2,}/).forEach(function (bloc) {
+                const p = document.createElement('p');
+                p.textContent = bloc.trim();
+                conteneur.appendChild(p);
+            });
+        }
+
+        function puces(conteneur, questions) {
+            if (!questions || !questions.length) {
+                return;
+            }
+            const ligne = document.createElement('div');
+            ligne.className = 'chat-followups';
+            questions.forEach(function (question) {
+                const boutonSuivi = document.createElement('button');
+                boutonSuivi.type = 'button';
+                boutonSuivi.className = 'chat-followup';
+                boutonSuivi.textContent = question;
+                boutonSuivi.addEventListener('click', function () {
+                    envoyer(question);
+                });
+                ligne.appendChild(boutonSuivi);
+            });
+            conteneur.appendChild(ligne);
+        }
+
+        function tableau(conteneur, colonnes, lignes) {
+            const enveloppe = document.createElement('div');
+            enveloppe.className = 'chat-table-wrap';
+            const table = document.createElement('table');
+            table.className = 'chat-table';
+            const thead = document.createElement('thead');
+            const trh = document.createElement('tr');
+            colonnes.forEach(function (colonne) {
+                const th = document.createElement('th');
+                th.textContent = colonne;
+                trh.appendChild(th);
+            });
+            thead.appendChild(trh);
+            const tbody = document.createElement('tbody');
+            lignes.forEach(function (ligne) {
+                const tr = document.createElement('tr');
+                ligne.forEach(function (cellule) {
+                    const td = document.createElement('td');
+                    td.textContent = cellule;
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(thead);
+            table.appendChild(tbody);
+            enveloppe.appendChild(table);
+            conteneur.appendChild(enveloppe);
+        }
+
+        function alerts(conteneur, alertes) {
+            if (!alertes || !alertes.length) {
+                return;
+            }
+            alertes.forEach(function (texte) {
+                const alerte = document.createElement('div');
+                alerte.className = 'chat-alert';
+                const icone = document.createElement('i');
+                icone.className = 'bi bi-exclamation-triangle-fill';
+                const span = document.createElement('span');
+                span.textContent = texte;
+                alerte.appendChild(icone);
+                alerte.appendChild(span);
+                conteneur.appendChild(alerte);
+            });
+        }
+
+        function messageAccueil() {
+            zone.innerHTML = '';
+            const corps = bulle('assistant');
+            const titre = document.createElement('div');
+            titre.className = 'chat-answer-title';
+            titre.textContent = 'Bonjour, je suis votre assistant stock.';
+            corps.appendChild(titre);
+            paragraphes(corps,
+                "Je reponds a partir des produits, ventes et mouvements reellement enregistres. " +
+                "Posez une question en francais ou en anglais, ou choisissez une suggestion ci-dessous. " +
+                "Je suis en consultation : je ne modifie ni les quantites ni les ventes.");
+            puces(corps, ["Analyser mon stock", "Produits en rupture", "Top 5 des produits vendus"]);
+            defiler();
+        }
+
+        function indicateurChargement() {
+            const corps = bulle('assistant');
+            corps.classList.add('typing');
+            for (let i = 0; i < 3; i++) {
+                const point = document.createElement('span');
+                point.className = 'typing-dot';
+                corps.appendChild(point);
+            }
+            return corps.parentElement;
+        }
+
+        function afficherReponse(reponse) {
+            const corps = bulle('assistant');
+            if (reponse.titre) {
+                const titre = document.createElement('div');
+                titre.className = 'chat-answer-title';
+                titre.textContent = reponse.titre;
+                corps.appendChild(titre);
+            }
+            paragraphes(corps, reponse.texte);
+
+            alerts(corps, reponse.alertes);
+            if (reponse.lignes && reponse.lignes.length) {
+                tableau(corps, reponse.colonnes || [], reponse.lignes);
+            }
+            puces(corps, reponse.suggestions);
+            if (reponse.source === 'LOCAL+IA') {
+                const mention = document.createElement('div');
+                mention.className = 'chat-source';
+                mention.textContent = 'Synthese completee par le modele configure.';
+                corps.appendChild(mention);
+            }
+            defiler();
+        }
+
+        function messageErreur(texte) {
+            const corps = bulle('assistant');
+            const alerte = document.createElement('div');
+            alerte.className = 'chat-alert';
+            const icone = document.createElement('i');
+            icone.className = 'bi bi-wifi-off';
+            const span = document.createElement('span');
+            span.textContent = texte;
+            alerte.appendChild(icone);
+            alerte.appendChild(span);
+            corps.appendChild(alerte);
+            defiler();
+        }
+
+        function envoyer(question) {
+            const texte = (question || input.value || '').trim();
+            if (!texte) {
+                return;
+            }
+            const corpsUtilisateur = bulle('user');
+            corpsUtilisateur.textContent = texte;
+            input.value = '';
+            ajusterHauteur();
+            defiler();
+
+            bouton.disabled = true;
+            input.disabled = true;
+            const chargement = indicateurChargement();
+
+            fetch('/assistant/api/ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    [csrfHeader]: csrf
+                },
+                body: JSON.stringify({ question: texte })
+            })
+                .then(function (reponse) {
+                    if (!reponse.ok) {
+                        throw new Error('HTTP ' + reponse.status);
+                    }
+                    return reponse.json();
+                })
+                .then(function (reponse) {
+                    chargement.remove();
+                    afficherReponse(reponse);
+                })
+                .catch(function () {
+                    chargement.remove();
+                    messageErreur("L'analyse a echoue. Verifiez que la base est accessible, puis reessayez.");
+                })
+                .finally(function () {
+                    bouton.disabled = false;
+                    input.disabled = false;
+                    input.focus();
+                });
+        }
+
+        function ajusterHauteur() {
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+        }
+
+        form.addEventListener('submit', function (evenement) {
+            evenement.preventDefault();
+            envoyer();
+        });
+
+        input.addEventListener('input', ajusterHauteur);
+        input.addEventListener('keydown', function (evenement) {
+            if (evenement.key === 'Enter' && !evenement.shiftKey) {
+                evenement.preventDefault();
+                envoyer();
+            }
+        });
+
+        document.querySelectorAll('.chat-chip').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                envoyer(chip.getAttribute('data-question'));
+            });
+        });
+
+        reset.addEventListener('click', function () {
+            messageAccueil();
+            input.focus();
+        });
+
+        messageAccueil();
+    })();
+</script>
+</body>
+</html>

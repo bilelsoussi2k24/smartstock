@@ -43,7 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/categories/**", "/mouvements/**", "/reapprovisionnement/**",
-                                "/utilisateurs/**", "/parametres/**")
+                                "/utilisateurs/**", "/parametres/**", "/assistant/**")
                         .hasRole("ADMIN")
                         .requestMatchers("/produits/nouveau", "/produits/*/modifier", "/produits/*/supprimer",
                                 "/produits/*/entree", "/ventes/*/retour")
